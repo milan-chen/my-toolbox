@@ -1,2 +1,4 @@
 .DS_Store
 __pycache__/
+# 构建产物：由 build.py 从 src/ 纯拷贝生成，不入库避免与源码不同步
+dist/
