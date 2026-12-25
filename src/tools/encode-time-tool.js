@@ -1,7 +1,7 @@
 /*
  * 工具：编码 / 时间转换。
  * 包含 URL 编解码、Base64 编解码、Unicode(\uXXXX) 转义、时间戳 ↔ 日期（带时区）。
- * 纯逻辑在 tools-core.js 的 encodeTime()。
+ * 纯逻辑在 tools-core/encode-time.js 的 encodeTime()。
  */
 (function () {
   "use strict";

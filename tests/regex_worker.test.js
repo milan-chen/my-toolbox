@@ -7,22 +7,28 @@ const vm = require("node:vm");
 
 const EXT_DIR = path.join(__dirname, "..", "dist", "chrome-extension");
 
-test("regex-worker 调用 ToolsCore 并把结果回传", () => {
-  const coreCode = fs.readFileSync(path.join(EXT_DIR, "tools-core.js"), "utf8");
-  const workerCode = fs.readFileSync(path.join(EXT_DIR, "regex-worker.js"), "utf8");
-  const posted = [];
+// 模拟 Worker 的 importScripts：按 worker 里写的相对路径从产物目录加载脚本到同一个上下文
+function createWorkerContext(posted) {
   const context = {
     console,
-    importScripts: (file) => {
-      assert.equal(file, "tools-core.js");
-      vm.runInContext(coreCode, context);
+    importScripts: (...files) => {
+      for (const file of files) {
+        vm.runInContext(fs.readFileSync(path.join(EXT_DIR, file), "utf8"), context, { filename: file });
+      }
     },
     self: {
       postMessage: (message) => posted.push(message)
     }
   };
   vm.createContext(context);
-  vm.runInContext(workerCode, context);
+  const workerCode = fs.readFileSync(path.join(EXT_DIR, "regex-worker.js"), "utf8");
+  vm.runInContext(workerCode, context, { filename: "regex-worker.js" });
+  return context;
+}
+
+test("regex-worker 调用 ToolsCore 并把结果回传", () => {
+  const posted = [];
+  const context = createWorkerContext(posted);
 
   context.self.onmessage({
     data: {
@@ -39,16 +45,8 @@ test("regex-worker 调用 ToolsCore 并把结果回传", () => {
 });
 
 test("regex-worker 遇到异常也返回结构化错误", () => {
-  const coreCode = fs.readFileSync(path.join(EXT_DIR, "tools-core.js"), "utf8");
-  const workerCode = fs.readFileSync(path.join(EXT_DIR, "regex-worker.js"), "utf8");
   const posted = [];
-  const context = {
-    console,
-    importScripts: (file) => vm.runInContext(coreCode, context),
-    self: { postMessage: (message) => posted.push(message) }
-  };
-  vm.createContext(context);
-  vm.runInContext(workerCode, context);
+  const context = createWorkerContext(posted);
 
   context.self.onmessage({
     data: {

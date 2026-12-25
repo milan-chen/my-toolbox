@@ -61,7 +61,15 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="core.js"></script>
-  <script src="tools-core.js"></script>
+  <!-- shared.js 必须最先加载：其它 tools-core/*.js 在加载时取用其中的公共函数 -->
+  <script src="tools-core/shared.js"></script>
+  <script src="tools-core/sql-in.js"></script>
+  <script src="tools-core/sort.js"></script>
+  <script src="tools-core/regex.js"></script>
+  <script src="tools-core/encode-time.js"></script>
+  <script src="tools-core/json.js"></script>
+  <script src="tools-core/template.js"></script>
+  <script src="tools-core/diff.js"></script>
   <script src="tools/split-tool.js"></script>
   <script src="tools/sql-in-tool.js"></script>
   <script src="tools/sort-tool.js"></script>

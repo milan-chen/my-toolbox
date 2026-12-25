@@ -220,7 +220,15 @@ CSV 双引号包裹的单元格（含逗号）也能正确解析；列越界或�
 ├── build.py                       # 构建脚本（Python 3，无第三方依赖）
 ├── src/
 │   ├── core.js                    # 分隔符 ↔ 换行互转纯逻辑
-│   ├── tools-core.js              # SQL IN / 排序去重 / 正则 / 编码时间 / JSON / 模板 / diff 纯逻辑
+│   ├── tools-core/                # 各工具纯逻辑，一工具一文件，挂在全局 ToolsCore 上
+│   │   ├── shared.js              # 公共函数（normalizeNewlines / parseColumnSeparator），必须最先加载
+│   │   ├── sql-in.js              # SQL IN / 元组生成
+│   │   ├── sort.js                # 文本排序 / 去重 / 清洗
+│   │   ├── regex.js               # 正则提取 / 替换（独立，不依赖 shared.js）
+│   │   ├── encode-time.js         # 编码 / 时间
+│   │   ├── json.js                # JSON 工具
+│   │   ├── template.js            # 批量模板生成
+│   │   └── diff.js                # 文本对比（行级 diff）
 │   ├── icons/icon.svg             # 图标源文件
 │   ├── tools/
 │   │   ├── split-tool.js          # 工具：分隔符
@@ -251,7 +259,7 @@ CSV 双引号包裹的单元格（含逗号）也能正确解析；列越界或�
 
 ```text
 app.html
- ├─ core.js + tools-core.js      纯函数，可单测
+ ├─ core.js + tools-core/*.js    纯函数，可单测（shared.js 最先加载）
  ├─ tools/*.js                  每个工具注册 { id, label, defaultState, placeholders, mount() }；对比工具额外声明 dualInput 与 renderOutput
  └─ app.js                       Tab 切换 / 共享输入输出 / 复制保存 / storage / toast
         ▲
@@ -264,7 +272,7 @@ background.js：点击图标 / 右键菜单 → 抓选中文本写 storage.sessi
 
 #### 加一个新工具
 
-1. 纯逻辑写进 `src/tools-core.js`（挂在全局 `ToolsCore` 上，便于单测）。
+1. 纯逻辑写进 `src/tools-core/<工具名>.js`（挂在全局 `ToolsCore` 上，便于单测；需要 `normalizeNewlines` 等公共函数时在文件头从 `ToolsCore` 取用，不要跨文件直接调用）。
 2. 在 `src/tools/` 新建 `xxx-tool.js`，调用 `Toolbox.tools.push({...})` 注册：
 
 ```js
@@ -294,9 +302,9 @@ Toolbox.tools.push({
 });
 ```
 
-3. 在 `src/chrome/app.html` 里按顺序补一行 `<script src="tools/xxx-tool.js"></script>`。
-4. 在 `tests/` 补纯逻辑单测；`tests/chrome_extension.test.js` 的产物文件清单里补上新文件。
-5. 执行 `python3 build.py && node --test tests/*.test.js`，再在 `chrome://extensions/` 刷新扩展（`build.py` 会自动复制整个 `src/tools/`）。
+3. 在 `src/chrome/app.html` 里按顺序补脚本标签：纯逻辑 `<script src="tools-core/xxx.js"></script>`（放在 `shared.js` 之后），界面 `<script src="tools/xxx-tool.js"></script>`。
+4. 在 `tests/tools_core.test.js` 的 require 列表里补上新纯逻辑文件；`tests/` 补纯逻辑单测；`tests/chrome_extension.test.js` 的产物文件清单里补上新文件。
+5. 执行 `python3 build.py && node --test tests/*.test.js`，再在 `chrome://extensions/` 刷新扩展（`build.py` 会自动复制整个 `src/tools/` 与 `src/tools-core/`）。
 
 #### shell（页面壳）API
 

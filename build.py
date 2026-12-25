@@ -54,7 +54,7 @@ def build_chrome_extension() -> Path:
     for name in CHROME_FILES:
         shutil.copy2(src_dir / name, out_dir / name)
     shutil.copy2(SRC / "core.js", out_dir / "core.js")
-    shutil.copy2(SRC / "tools-core.js", out_dir / "tools-core.js")
+    shutil.copytree(SRC / "tools-core", out_dir / "tools-core")
     shutil.copytree(SRC / "tools", out_dir / "tools")
     shutil.copytree(src_dir / "icons", out_dir / "icons")
     return out_dir

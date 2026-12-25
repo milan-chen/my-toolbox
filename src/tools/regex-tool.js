@@ -1,6 +1,6 @@
 /*
  * 工具：正则提取 / 替换。
- * 匹配逻辑在 tools-core.js 的 regexProcess()，浏览器里优先丢进 regex-worker.js：
+ * 匹配逻辑在 tools-core/regex.js 的 regexProcess()，浏览器里优先丢进 regex-worker.js：
  * 超过 800ms 直接 terminate Worker，防止灾难性回溯把整个标签页卡死。
  */
 (function () {

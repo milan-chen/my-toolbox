@@ -1,8 +1,11 @@
-// SQL IN / 排序去重 纯逻辑单测。
+// SQL IN / 排序去重 / 正则 / 编码时间 / JSON / 模板 / diff 纯逻辑单测。
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-require("../src/tools-core.js");
+// 加载顺序与 app.html 保持一致：shared.js 必须最先（其它文件加载时取用其公共函数）
+for (const name of ["shared", "sql-in", "sort", "regex", "encode-time", "json", "template", "diff"]) {
+  require(`../src/tools-core/${name}.js`);
+}
 const ToolsCore = globalThis.ToolsCore;
 
 test("SQL IN：默认单引号列表 + 去重 + 去首尾空格", () => {

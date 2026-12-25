@@ -1,7 +1,7 @@
 /*
  * 工具：JSON 工具集。
  * 格式化 / 压缩 / 校验 / JSONL ↔ JSON 数组 / 字符串转义反转义 / 递归提取某个 key 的值。
- * 纯逻辑在 tools-core.js 的 jsonTool()。
+ * 纯逻辑在 tools-core/json.js 的 jsonTool()。
  */
 (function () {
   "use strict";
