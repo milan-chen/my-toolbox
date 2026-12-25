@@ -69,6 +69,21 @@
     id: "regex",
     label: "正则",
     defaultState: DEFAULT_STATE,
+    example: {
+      state: {
+        mode: "extract",
+        pattern: "id=(\\d+)",
+        flagG: true,
+        flagI: false,
+        flagM: true,
+        flagS: false,
+        group: 1,
+        join: "newline",
+        dedupe: true,
+        replacement: ""
+      },
+      input: "2024-01-01 INFO request id=1001 ok\n2024-01-01 INFO request id=1002 ok\n2024-01-01 WARN retry id=1001 failed"
+    },
     placeholders: {
       input: "粘贴日志或文本……\n或者把文本文件拖进来",
       output: "提取 / 替换结果会显示在这里"

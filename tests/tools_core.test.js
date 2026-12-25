@@ -512,6 +512,61 @@ test("文本对比：大文本走兜底路径不爆内存", () => {
   assert.equal(res.ok, true);
   assert.deepEqual(res.diff.stats, { added: 2100, removed: 2100, unchanged: 0 });
   assert.equal(res.diff.ops.length, 4200);
+  assert.equal(res.diff.ops[0].oldNo, 1);
+  assert.equal(res.diff.ops[2099].oldNo, 2100);
+  assert.equal(res.diff.ops[2100].newNo, 1);
+});
+
+test("文本对比：每行带旧/新行号，onlyDiff 过滤后保留原始行号", () => {
+  const res = ToolsCore.diffText("a\nb\nc", "a\nB\nc", {});
+  assert.deepEqual(
+    res.diff.ops.map((op) => [op.type, op.oldNo, op.newNo]),
+    [
+      ["equal", 1, 1],
+      ["delete", 2, undefined],
+      ["insert", undefined, 2],
+      ["equal", 3, 3]
+    ]
+  );
+
+  const only = ToolsCore.diffText("a\nb\nc", "a\nB\nc", { onlyDiff: true });
+  assert.equal(only.diff.ops.length, 2);
+  assert.equal(only.diff.ops[0].oldNo, 2);
+  assert.equal(only.diff.ops[0].newNo, undefined);
+  assert.equal(only.diff.ops[1].oldNo, undefined);
+  assert.equal(only.diff.ops[1].newNo, 2);
+});
+
+test("diffWords：保留公共前后缀，中间段标为 changed", () => {
+  const res = ToolsCore.diffWords("abc def ghi", "abc xyz ghi");
+  assert.deepEqual(res.old, [
+    { text: "abc ", changed: false },
+    { text: "def", changed: true },
+    { text: " ghi", changed: false }
+  ]);
+  assert.deepEqual(res.new, [
+    { text: "abc ", changed: false },
+    { text: "xyz", changed: true },
+    { text: " ghi", changed: false }
+  ]);
+});
+
+test("diffWords：中文按单字 token，相同前缀保留", () => {
+  const res = ToolsCore.diffWords("你好世界", "你好朋友");
+  assert.deepEqual(res.old, [
+    { text: "你好", changed: false },
+    { text: "世界", changed: true }
+  ]);
+  assert.deepEqual(res.new, [
+    { text: "你好", changed: false },
+    { text: "朋友", changed: true }
+  ]);
+});
+
+test("diffWords：完全一致时不标 changed；空行也不报错", () => {
+  assert.deepEqual(ToolsCore.diffWords("一样", "一样").old, [{ text: "一样", changed: false }]);
+  assert.deepEqual(ToolsCore.diffWords("", "abc").old, []);
+  assert.deepEqual(ToolsCore.diffWords("", "abc").new, [{ text: "abc", changed: true }]);
 });
 
 test("模板生成：自动识别分隔符（Tab / 逗号 / 竖线 / 连续空白）", () => {

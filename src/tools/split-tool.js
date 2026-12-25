@@ -51,6 +51,11 @@
     id: "split",
     label: "分隔符",
     defaultState: DEFAULT_STATE,
+    exportFile: { crlf: true },
+    example: {
+      state: { separator: ",", removeSep: true, removeEmpty: true, trimLines: false },
+      input: "1001,张三,28\n1002,李四,35\n1003,王五,42"
+    },
     placeholders: {
       input: "aa,bb,cc\n也可以把文本文件拖到这里",
       output: "aa\nbb\ncc"

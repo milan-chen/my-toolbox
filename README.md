@@ -13,9 +13,9 @@
 | **编码/时间** | URL 编解码、Base64 编解码（含 URL 安全）、Unicode `\uXXXX` 转义、时间戳 ↔ 日期（时区/秒毫秒） |
 | **JSON** | 格式化/压缩/校验、JSONL ↔ JSON 数组、字符串转义反转义、递归提取某个 key 的所有值 |
 | **模板** | 多行多列数据 → **单条多行 INSERT（VALUES）**、**固定 INSERT 模板（只填变量）** 或自定义模板批量生成 SQL/代码；自动识别分隔符、数字/字符串引号、单引号转义、空值 NULL |
-| **对比** | 双输入（左旧/右新）行级 diff，彩色增删高亮；可忽略首尾空格/大小写/空行，只显示差异，支持交换左右 |
+| **对比** | 双输入（左旧/右新）行级 diff，彩色增删高亮、行号、行内词级高亮；可忽略首尾空格/大小写/空行，只显示差异，支持交换左右、复制差异行 |
 
-> 除「对比」外所有工具**共享同一个输入框**：切换 tab 时输入保留，上一个工具的结果可以继续在下一个工具里处理（最轻量的“流水线”；显式的工具间发送暂未做）。「对比」有左右两个输入框，右侧内容单独保存，切换工具不丢。
+> 除「对比」外所有工具**共享同一个输入框**：切换 tab 时输入保留，上一个工具的结果可以继续在下一个工具里处理（最轻量的“流水线”；「作为输入」按钮可把结果直接回填到输入框，跨工具仍靠共享输入框切 tab 衔接）。「对比」有左右两个输入框，右侧内容单独保存，切换工具不丢。
 
 ---
 
@@ -37,14 +37,18 @@
 | 手动输入 / 大文本 | 点扩展图标 → 新标签页里粘贴到左侧“输入”，右侧实时出结果 |
 | 切换工具 | 点右上角 tab：`分隔符` / `SQL IN` / `排序去重` / `正则` / `编码/时间` / `JSON` / `模板` / `对比`；会记住上次使用的工具 |
 | 直达某个工具 | 地址栏加 hash 可收藏：`app.html#split`、`app.html#sql-in`、`app.html#sort-dedupe`、`app.html#regex`、`app.html#encode-time`、`app.html#json`、`app.html#template`、`app.html#diff` |
-| 继续处理结果 | 复制右侧结果，切到另一个 tab 粘贴（共享输入框，切工具不清空当前文本） |
+| 继续处理结果 | 点「作为输入」把结果回填到输入框继续用当前工具处理；或复制右侧结果，切到另一个 tab 粘贴（共享输入框，切工具不清空当前文本） |
 
 通用操作：
 
-- 左侧输入框支持「打开文件」或把文本文件拖进去；「清空」清空两侧
-- 右侧「复制」复制结果；「保存」导出 `my-split-<时间>.txt`（换行转 CRLF）
+- 左侧输入框支持「打开文件」或把文本文件拖进去（读入时自动去掉 UTF-8 BOM）
+- 「清空」只清空左侧/共享输入（不会误清对比工具右侧的输入），并可在提示条里点「撤销」恢复
+- 右侧「作为输入」把结果回填到左侧输入框，继续用当前工具处理（可撤销）
+- 右侧「复制」复制结果；「保存」按当前工具命名导出，如 `my-toolbox-sql-in-<时间>.txt`、`my-toolbox-json-<时间>.json`、`my-toolbox-template-<时间>.sql`；只有「分隔符」按原站点行为导出 CRLF，其余按 LF
+- 每个工具的选项栏末尾有「填入示例」按钮：一键填入示例数据 + 示例选项看效果（可撤销）
 - 输入、当前工具、各工具的选项都保存在本机 `chrome.storage.local`；关闭/刷新标签页后恢复
 - 每个工具左上角/上方有自己的选项栏，改选项立刻重算
+- 大文本（超过 100KB）输入停止 150ms 后才重算，避免逐键同步计算卡顿
 
 ### 工具 1：分隔符
 
@@ -66,20 +70,6 @@
 | 转义引号 | 默认开：`'` → `''`，`"` → `""` |
 | 空值转 NULL | 默认关；开启后空单元格/空值输出 `NULL`，否则输出 `''` |
 | 末尾加分号 | 默认关；元组模式在最后加 `;` |
-
-示例：
-
-```text
-输入：                     输出（列表模式）：
-1001                       '1001', '1002', '1003'
-1002
-1002
-1003
-
-输入（元组模式，Tab 分列）：   输出：
-1001	张三                  ('1001', '张三'),
-1002	李四                  ('1002', '李四')
-```
 
 ### 工具 3：排序去重
 
@@ -107,14 +97,6 @@
 
 安全保护：扩展环境里正则运算放在 `regex-worker.js` 独立线程执行，**超过 800ms 直接终止 Worker** 并提示“正则执行超时（可能存在回溯爆炸）”；语法错误即时提示。直接以 `file://` 调试时浏览器禁止加载 Worker，会自动回退主线程同步计算。
 
-示例：
-
-```text
-输入：a12 b34 c56                 正则：\d+        → 12 / 34 / 56
-输入：id=12 id=34 id=12           正则：id=(\d+)   提取组 1 + 去重 → 12 / 34
-输入：a=1 b=2                     正则：(\w+)=(\d+)  替换为 $2:$1 → 1:a 2:b
-```
-
 ### 工具 5：编码/时间
 
 | 操作 | 说明 |
@@ -124,16 +106,6 @@
 | Unicode 转义 / 反转义 | 非 ASCII 字符 → `\uXXXX`（按 UTF-16 码元，emoji 输出代理对），支持多行原样保留 |
 | 时间戳 → 日期 | 支持单行或多行；输入单位 自动识别（10 位当秒、13 位当毫秒）/ 秒 / 毫秒；时区 `Asia/Shanghai`（默认）/ `UTC` / 本机时区；可选显示 `.SSS` 毫秒 |
 | 日期 → 时间戳 | 支持 `YYYY-MM-DD HH:mm:ss`、`YYYY-MM-DD HH:mm:ss.SSS`、`YYYY-MM-DD`、`YYYY/MM/DD`、带 `Z`/时区偏移的 ISO；按所选时区解释无时区时间；输出单位 毫秒/秒；非法日期（如 2026-02-31）会提示行号 |
-
-示例：
-
-```text
-"你好 a&b"        URL 编码        → %E4%BD%A0%E5%A5%BD%20a%26b
-"你好"            Base64 编码     → 5L2g5aW9
-"中文a😀"         Unicode 转义    → \u4E2D\u6587a\uD83D\uDE00
-1700000000000     时间戳 → 日期（Asia/Shanghai） → 2023-11-15 06:13:20
-2023-11-15 06:13:20  日期 → 时间戳（Asia/Shanghai，毫秒） → 1700000000000
-```
 
 ### 工具 6：JSON
 
@@ -150,36 +122,13 @@
 | JSON 字符串反转义 | 解析 JSON 字符串（带引号或不带引号的转义片段都可）还原真实文本 |
 | 提取 key 的所有值 | 递归查找所有层级的同名 key（支持单个 JSON 或 JSONL 日志），字符串值原样输出、其他值输出紧凑 JSON；可去重 |
 
-示例：
-
-```text
-{"b":1,"a":[1,2]}  格式化 + 排序键 →
-{
-  "a": [
-    1,
-    2
-  ],
-  "b": 1
-}
-
-{"a":1}\n{"a":2}  JSONL → JSON 数组 → [{"a": 1}, {"a": 2}]
-
-{"data":{"items":[{"id":1},{"id":2}],"id":3}}  提取 key = id → 1 / 2 / 3
-```
-
 ### 工具 7：模板
 
 多行多列数据（Excel/CSV 粘贴，数据分隔默认 **自动识别** Tab / 逗号 / 竖线 / 分号 / 连续空白）+ 三种生成方式：
 
 #### 方式一：单条多行 INSERT（默认）
 
-填好「表名」，列名留空就用首行表头，自动生成：
-
-```sql
-INSERT INTO t_order (order_no, amount, status) VALUES
-('A001', 100, 'PAID'),
-('A002', 200, 'REFUND');
-```
+填好「表名」，列名留空就用首行表头，自动生成 `INSERT INTO t_order (order_no, amount, status) VALUES ('A001', 100, 'PAID'), ('A002', 200, 'REFUND');`（点工具栏「填入示例」可看实际效果）。
 
 | 选项 | 说明 |
 |---|---|
@@ -235,27 +184,13 @@ values
 | `{0}` `{1}` … | 按列号引用（从 0 开始） |
 | `${列名}` | 按首行表头引用（需要勾选“首行是表头”） |
 
-示例：
-
-```text
-输入（Excel 粘贴）：
-order_no    amount    status
-A001        100       PAID
-A002        200       REFUND
-
-模板：
-UPDATE t_order SET status='{2}' WHERE order_no='{0}' AND amount={1};
-
-输出：
-UPDATE t_order SET status='PAID' WHERE order_no='A001' AND amount=100;
-UPDATE t_order SET status='REFUND' WHERE order_no='A002' AND amount=200;
-```
+示例模板：`UPDATE t_order SET status='{2}' WHERE order_no='{0}' AND amount={1};`（配合工具栏「填入示例」的数据即可看到效果）。
 
 CSV 双引号包裹的单元格（含逗号）也能正确解析；列越界或表头没有该列时会提示“第 N 条数据…”而非静默生成错误 SQL。
 
 ### 工具 8：对比
 
-双输入布局：左侧「旧文本（左）」、右侧「新文本（右）」，下方是彩色 diff 结果（删除行红底、新增行绿底、顶部有 `+新增 / -删除 / 未变` 统计）；「复制」得到统一 diff 文本：
+双输入布局：左侧「旧文本（左）」、右侧「新文本（右）」，下方是彩色 diff 结果（删除行红底、新增行绿底、顶部有 `+新增 / -删除 / 未变` 统计）。每行带旧/新文本行号；变更行的行内会高亮词级差异（公共前后缀不变，中间变化段加深）。「复制」得到统一 diff 文本，「复制差异行」只复制以 `- ` / `+ ` 开头的差异行：
 
 ```text
 --- 旧文本
@@ -273,7 +208,7 @@ CSV 双引号包裹的单元格（含逗号）也能正确解析；列越界或�
 | 只显示差异行 | 隐藏相同行，只看增删 |
 | 交换左右 | 一键交换两份文本 |
 
-实现说明：行级 LCS diff，先剥离公共前后缀再做动态规划回溯；中间部分超过 400 万格（约 2000×2000 行全不同）时退化为“整体删除 + 整体新增”，避免大文本占用过多内存。diff 渲染全部用 DOM `textContent` 构建，文本里的 HTML 不会被解析。
+实现说明：行级 LCS diff，先剥离公共前后缀再做动态规划回溯；中间部分超过 400 万格（约 2000×2000 行全不同）时退化为“整体删除 + 整体新增”，避免大文本占用过多内存。diff 渲染全部用 DOM `textContent` 构建，文本里的 HTML 不会被解析。行内词级高亮用 `ToolsCore.diffWords()` 对删除/新增行按连续变更块两两配对，按 token 公共前后缀算出变化段。
 
 ---
 
@@ -340,6 +275,8 @@ Toolbox.tools.push({
   placeholders: { input: "…", output: "…" }, // 可选；dualInput 时用 input2
   dualInput: false, // 可选：true 时显示右侧第二个输入框（参考 diff-tool.js）
   labels: { input, output, input2 }, // 可选：输入/结果标题（参考 diff-tool.js）
+  example: { state: { /* 示例选项 */ }, input: "…", input2: "…" }, // 可选：工具栏自动加「填入示例」按钮
+  exportFile: { ext: "sql", crlf: false }, // 可选：保存文件扩展名与 CRLF（默认 txt / LF）
   mount(container, shell, initialState) {
     container.innerHTML = `<div class="tool-controls">…选项 HTML…</div>`;
     // 绑定事件；改动选项时 shell.saveToolState(); shell.recompute();
@@ -370,7 +307,8 @@ Toolbox.tools.push({
 | `setPlaceholders(input, output, input2?)` | 更新文本框 placeholder |
 | `saveToolState()` | 把当前工具 `getState()` 存进 `toolboxToolStates` |
 | `recompute()` | 按当前选项重算（同时递增内部序号，丢弃还在途的异步结果） |
-| `setHint(msg)` / `toast(msg)` / `updateStats()` | 提示条 / 短暂 toast / 刷新字数统计 |
+| `copyText(text)` | 复制任意文本（带 `execCommand` 兜底），返回 `Promise<boolean>` |
+| `setHint(msg)` / `toast(msg, options?)` / `updateStats()` | 提示条 / 短暂 toast（`options: { actionLabel, onAction }` 可带撤销按钮） / 刷新字数统计 |
 | `persistInputSoon()` | 300ms 防抖保存输入（`pagehide`/`visibilitychange` 会立即保存） |
 
 #### 本地存储 key
@@ -389,6 +327,8 @@ Toolbox.tools.push({
 - 有异步计算（如正则 Worker）时，让 `compute` 返回 Promise，并在 `unmount()` 里清理线程；页面壳用 `computeSeq` 防止旧结果覆盖新结果。
 - 正则 Worker 超时按 Worker 实例结算（`settleWorker`），避免旧请求超时误杀新 Worker。
 - 持久化状态可能来自旧版本：`mount` 里用 `Object.assign({}, defaultState, initialState)` 合并，并兼容旧值（参考模板工具把旧的 `\\t` 迁移为 `auto`）。
+- 页面壳在调用 `compute` 前会统一剥离输入开头的 UTF-8 BOM（`stripBom`），工具逻辑无需各自处理。
+- 输入超过 100KB 时页面壳会延迟 150ms 再 `recompute()`；工具的 `compute` 需保持纯函数、可重复调用（异步用 Promise 返回即可）。
 - `dist/chrome-extension/` 是构建产物，但**随仓库提交**，方便克隆后直接加载；每次改 `src/` 后重新 `python3 build.py` 并一起提交，不要手改 `dist/`。
 - 单测命令用 `node --test tests/*.test.js`（不要省通配符，Node 24 会把目录当模块路径）。
 

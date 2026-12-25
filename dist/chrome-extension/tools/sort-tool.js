@@ -46,6 +46,10 @@
     id: "sort-dedupe",
     label: "排序去重",
     defaultState: DEFAULT_STATE,
+    example: {
+      state: { sortMode: "asc", dedupe: true, trimLines: true, removeEmptyLines: true },
+      input: "item10\nitem2\nitem2\n item1 \n\nitem3"
+    },
     placeholders: {
       input: "每行一条\n b \n a \n a \n c",
       output: "b\na\nc"

@@ -24,6 +24,7 @@
       <label class="chk" title="只显示删除/新增的行，隐藏相同行"><input id="diffOnlyDiff" type="checkbox"> 只显示差异行</label>
       <span class="spacer"></span>
       <span class="action-label">左：旧文本，右：新文本</span>
+      <button id="diffCopyChanged" class="btn btn-sm" type="button" title="只复制带 - / + 的差异行（统一 diff 格式）">复制差异行</button>
       <button id="diffSwap" class="btn btn-sm" type="button" title="交换左右两份文本">交换左右</button>
     </div>
   `;
@@ -33,6 +34,11 @@
     label: "对比",
     dualInput: true,
     defaultState: DEFAULT_STATE,
+    example: {
+      state: { ignoreWhitespace: false, ignoreCase: false, ignoreEmptyLines: false, onlyDiff: false },
+      input: "select id, name from user where id = 1;\nselect id, name from user where id = 2;\nselect count(*) from user;",
+      input2: "select id, name from user where id = 1;\nselect id, nickname from user where id = 2;\nselect count(*) from user;"
+    },
     labels: {
       input: "旧文本（左）",
       input2: "新文本（右）",
@@ -51,6 +57,7 @@
         ignoreCase: $("#diffIgnoreCase"),
         ignoreEmptyLines: $("#diffIgnoreEmptyLines"),
         onlyDiff: $("#diffOnlyDiff"),
+        copyChanged: $("#diffCopyChanged"),
         swap: $("#diffSwap")
       };
 
@@ -86,6 +93,19 @@
         shell.persistInputSoon();
         shell.recompute();
         shell.toast("已交换左右");
+      });
+
+      els.copyChanged.addEventListener("click", async () => {
+        const lines = shell
+          .getOutput()
+          .split("\n")
+          .filter((line) => line.startsWith("- ") || line.startsWith("+ "));
+        if (lines.length === 0) {
+          shell.toast("没有差异行");
+          return;
+        }
+        const ok = await shell.copyText(lines.join("\n"));
+        shell.toast(ok ? `已复制 ${lines.length} 行差异` : "复制失败，请手动复制");
       });
 
       return {
@@ -147,20 +167,71 @@
           }
           container.appendChild(summary);
 
-          for (const op of diff.ops || []) {
+          const ops = diff.ops || [];
+          // 变更块内把删除行与新增行按顺序两两配对，做行内词级高亮
+          const wordHighlights = new Map();
+          let index = 0;
+          while (index < ops.length) {
+            if (ops[index].type === "equal") {
+              index += 1;
+              continue;
+            }
+            let end = index;
+            while (end < ops.length && ops[end].type !== "equal") {
+              end += 1;
+            }
+            const deleteIndexes = [];
+            const insertIndexes = [];
+            for (let k = index; k < end; k += 1) {
+              if (ops[k].type === "delete") {
+                deleteIndexes.push(k);
+              } else {
+                insertIndexes.push(k);
+              }
+            }
+            const pairCount = Math.min(deleteIndexes.length, insertIndexes.length);
+            for (let p = 0; p < pairCount; p += 1) {
+              const words = ToolsCore.diffWords(ops[deleteIndexes[p]].line, ops[insertIndexes[p]].line);
+              wordHighlights.set(deleteIndexes[p], words.old);
+              wordHighlights.set(insertIndexes[p], words.new);
+            }
+            index = end;
+          }
+
+          ops.forEach((op, opIndex) => {
             const row = document.createElement("div");
             row.className =
               "diff-line" + (op.type === "insert" ? " add" : op.type === "delete" ? " del" : "");
+            const oldNo = document.createElement("span");
+            oldNo.className = "diff-lineno";
+            oldNo.textContent = op.oldNo === undefined ? "" : String(op.oldNo);
+            const newNo = document.createElement("span");
+            newNo.className = "diff-lineno";
+            newNo.textContent = op.newNo === undefined ? "" : String(op.newNo);
             const sign = document.createElement("span");
             sign.className = "diff-sign";
             sign.textContent = op.type === "insert" ? "+" : op.type === "delete" ? "-" : " ";
             const text = document.createElement("span");
             text.className = "diff-text";
-            text.textContent = op.line;
+            const parts = wordHighlights.get(opIndex);
+            if (parts) {
+              for (const part of parts) {
+                const span = document.createElement("span");
+                if (part.changed) {
+                  span.className = "diff-word changed";
+                }
+                span.textContent = part.text;
+                text.appendChild(span);
+              }
+            } else {
+              text.textContent = op.line;
+            }
+            row.appendChild(oldNo);
+            row.appendChild(newNo);
             row.appendChild(sign);
             row.appendChild(text);
             container.appendChild(row);
-          }
+          });
         }
       };
     }

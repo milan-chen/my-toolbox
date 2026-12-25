@@ -103,6 +103,11 @@
     id: "json",
     label: "JSON",
     defaultState: DEFAULT_STATE,
+    exportFile: { ext: "json" },
+    example: {
+      state: { mode: "format", indent: "2", sortKeys: false },
+      input: '{"b":1,"a":[1,2],"data":{"items":[{"id":1},{"id":2}],"id":3}}'
+    },
     placeholders: PLACEHOLDERS.format,
     mount(container, shell, initialState) {
       container.innerHTML = CONTROLS_HTML;

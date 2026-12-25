@@ -53,6 +53,20 @@
     id: "sql-in",
     label: "SQL IN",
     defaultState: DEFAULT_STATE,
+    example: {
+      state: {
+        mode: "list",
+        quote: "single",
+        columnSeparator: "\\t",
+        dedupe: true,
+        trimValues: true,
+        skipEmptyLines: true,
+        escapeQuotes: true,
+        nullIfEmpty: false,
+        trailingSemicolon: false
+      },
+      input: "1001\n1002\n1002\n1003"
+    },
     placeholders: {
       input: "每行一个值；元组模式下每行多列（默认 Tab 分隔）\n1001\n1002\n或：\n1001\t张三\n1002\t李四",
       output: "'1001', '1002'"

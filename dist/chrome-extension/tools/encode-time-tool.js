@@ -89,6 +89,10 @@
     id: "encode-time",
     label: "编码/时间",
     defaultState: DEFAULT_STATE,
+    example: {
+      state: { mode: "ts-to-date", timeZone: "Asia/Shanghai", timestampUnit: "auto", showMillis: false },
+      input: "1700000000000\n1700000001000"
+    },
     placeholders: PLACEHOLDERS["url-encode"],
     mount(container, shell, initialState) {
       container.innerHTML = CONTROLS_HTML;

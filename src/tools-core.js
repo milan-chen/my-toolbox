@@ -1663,6 +1663,24 @@
       ops.push({ type: "equal", line: linesA[linesA.length - suffix + s] });
     }
 
+    // 给每行标注旧/新文本的行号：对比界面显示行号，onlyDiff 过滤后仍保留原始行号
+    var oldNo = 0;
+    var newNo = 0;
+    ops.forEach(function (op) {
+      if (op.type === "delete") {
+        oldNo += 1;
+        op.oldNo = oldNo;
+      } else if (op.type === "insert") {
+        newNo += 1;
+        op.newNo = newNo;
+      } else {
+        oldNo += 1;
+        newNo += 1;
+        op.oldNo = oldNo;
+        op.newNo = newNo;
+      }
+    });
+
     var added = 0;
     var removed = 0;
     var unchanged = 0;
@@ -1705,6 +1723,47 @@
     };
   }
 
+  /**
+   * 行内词级差异：把两行切成 token（连续空白 / 英文数字词 / 单字符），
+   * 剥掉公共前缀与后缀，中间段标记为 changed；中文按单字 token 处理。
+   * 返回 { old: [{text, changed}], new: [{text, changed}] }，供对比界面在变更行内高亮变化部分。
+   */
+  function tokenizeForWordDiff(line) {
+    return String(line === undefined || line === null ? "" : line).match(/\s+|[A-Za-z0-9_]+|[^\sA-Za-z0-9_]/g) || [];
+  }
+
+  function diffWords(oldLine, newLine) {
+    var a = tokenizeForWordDiff(oldLine);
+    var b = tokenizeForWordDiff(newLine);
+    var prefix = 0;
+    while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) {
+      prefix += 1;
+    }
+    var suffix = 0;
+    while (
+      suffix < a.length - prefix &&
+      suffix < b.length - prefix &&
+      a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
+    ) {
+      suffix += 1;
+    }
+    function buildParts(tokens) {
+      var parts = [];
+      if (prefix > 0) {
+        parts.push({ text: tokens.slice(0, prefix).join(""), changed: false });
+      }
+      var middle = tokens.slice(prefix, tokens.length - suffix);
+      if (middle.length > 0) {
+        parts.push({ text: middle.join(""), changed: true });
+      }
+      if (suffix > 0) {
+        parts.push({ text: tokens.slice(tokens.length - suffix).join(""), changed: false });
+      }
+      return parts;
+    }
+    return { old: buildParts(a), new: buildParts(b) };
+  }
+
   global.ToolsCore = {
     normalizeNewlines: normalizeNewlines,
     parseColumnSeparator: parseColumnSeparator,
@@ -1717,6 +1776,7 @@
     renderTemplate: renderTemplate,
     renderInsert: renderInsert,
     renderInsertTemplate: renderInsertTemplate,
-    diffText: diffText
+    diffText: diffText,
+    diffWords: diffWords
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

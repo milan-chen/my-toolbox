@@ -12,7 +12,7 @@
       <img class="brand-icon" src="icons/icon48.png" alt="" width="32" height="32">
       <div class="brand-text">
         <h1>我的工具箱</h1>
-        <p>分隔符 · SQL · 模板 · 排序去重 · 正则 · JSON · 编码/时间 · 对比 · 全部在本机处理，不上传</p>
+        <p id="brandSubtitle"></p>
       </div>
     </div>
     <nav id="toolTabs" class="tool-tabs" role="tablist" aria-label="工具切换"></nav>
@@ -49,6 +49,7 @@
           <span id="outputStat" class="stat"></span>
           <span id="hint" class="hint" role="status"></span>
           <span class="spacer"></span>
+          <button id="useOutput" class="btn btn-sm" type="button" title="把结果填进左侧输入，继续在当前工具里处理">作为输入</button>
           <button id="copy" class="btn btn-primary btn-sm" type="button">复制</button>
           <button id="save" class="btn btn-sm" type="button">保存</button>
         </div>

@@ -97,6 +97,19 @@
     id: "template",
     label: "模板",
     defaultState: DEFAULT_STATE,
+    exportFile: { ext: "sql" },
+    example: {
+      state: {
+        mode: "insert",
+        delimiter: "auto",
+        hasHeader: true,
+        table: "t_order",
+        columns: "",
+        template: "",
+        insertQuote: "auto"
+      },
+      input: "order_no\tamount\tstatus\nA001\t100\tPAID\nA002\t200\tREFUND"
+    },
     placeholders: PLACEHOLDERS.insert,
     mount(container, shell, initialState) {
       container.innerHTML = CONTROLS_HTML;

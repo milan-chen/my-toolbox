@@ -44,6 +44,8 @@
     inputStat: $("inputStat"),
     input2Stat: $("input2Stat"),
     outputStat: $("outputStat"),
+    brandSubtitle: $("brandSubtitle"),
+    useOutput: $("useOutput"),
     copy: $("copy"),
     save: $("save"),
     toast: $("toast")
@@ -60,19 +62,53 @@
   let activeInstance = null;
   let toolStates = {};
   let toastTimer = null;
+  let toastAction = null;
   let inputPersistTimer = null;
+  let recomputeTimer = null;
+
+  // 大文本（如几 MB 的日志/JSON）逐键同步计算会卡顿：超过阈值后延迟 150ms 再算
+  const LARGE_INPUT_THRESHOLD = 100 * 1024;
+  const LARGE_INPUT_DEBOUNCE_MS = 150;
 
   /* ---------------- 通用 UI 辅助 ---------------- */
 
-  function toast(message) {
+  // 从文件 / 剪贴板带入的文本可能带 UTF-8 BOM：留在输入里会让首列表头/首行值对不上
+  function stripBom(text) {
+    return String(text === undefined || text === null ? "" : text).replace(/^\uFEFF/, "");
+  }
+
+  function hideToast() {
+    el.toast.classList.remove("show");
+  }
+
+  // options.actionLabel + options.onAction：toast 里带一个可点击按钮（例如「撤销」）
+  function toast(message, options) {
+    const opts = options || {};
     el.toast.textContent = message;
+    el.toast.classList.remove("has-action");
+    toastAction = null;
+    if (opts.actionLabel && typeof opts.onAction === "function") {
+      const actionButton = document.createElement("button");
+      actionButton.type = "button";
+      actionButton.className = "toast-action";
+      actionButton.textContent = opts.actionLabel;
+      actionButton.addEventListener("click", () => {
+        const handler = toastAction;
+        toastAction = null;
+        hideToast();
+        if (handler) {
+          handler();
+        }
+      });
+      el.toast.appendChild(actionButton);
+      el.toast.classList.add("has-action");
+      toastAction = opts.onAction;
+    }
     el.toast.classList.add("show");
     if (toastTimer) {
       clearTimeout(toastTimer);
     }
-    toastTimer = setTimeout(() => {
-      el.toast.classList.remove("show");
-    }, 1600);
+    toastTimer = setTimeout(hideToast, opts.duration || (toastAction ? 6000 : 1600));
   }
 
   function setHint(message) {
@@ -94,6 +130,21 @@
   }
 
   let computeSeq = 0;
+
+  function cancelScheduledRecompute() {
+    if (recomputeTimer) {
+      clearTimeout(recomputeTimer);
+      recomputeTimer = null;
+    }
+  }
+
+  function scheduleRecompute() {
+    cancelScheduledRecompute();
+    recomputeTimer = setTimeout(() => {
+      recomputeTimer = null;
+      recompute();
+    }, LARGE_INPUT_DEBOUNCE_MS);
+  }
 
   function applyComputeResult(result) {
     const res = result || {};
@@ -121,13 +172,15 @@
   // compute 可以同步返回，也可以返回 Promise（正则工具把匹配放进 Web Worker 并带超时）；
   // computeSeq 用来丢弃用户继续输入/切换工具后到达的过期异步结果。
   function recompute() {
+    cancelScheduledRecompute();
     if (!activeInstance) {
       return;
     }
     const seq = ++computeSeq;
     let result;
     try {
-      result = activeInstance.compute(el.input.value, el.input2.value);
+      // 统一剥离 BOM 后再交给工具：避免首行/首列表头带 BOM 匹配不上
+      result = activeInstance.compute(stripBom(el.input.value), stripBom(el.input2.value));
     } catch (err) {
       result = { output: "", hint: "计算出错：" + (err && err.message ? err.message : String(err)) };
     }
@@ -244,6 +297,59 @@
       button.addEventListener("click", () => activateTool(tool.id));
       el.toolTabs.appendChild(button);
     }
+    // 副标题从已注册工具动态生成，新增/调整工具时不会和 tab 顺序脱节
+    if (el.brandSubtitle) {
+      el.brandSubtitle.textContent = `${tools.map((tool) => tool.label).join(" · ")} · 全部在本机处理，不上传`;
+    }
+  }
+
+  // 工具声明了 example 就在首个工具栏末尾追加「填入示例」按钮
+  function attachExampleButton(tool) {
+    if (!tool.example) {
+      return;
+    }
+    const bar = el.toolControls.querySelector(".toolbar") || el.toolControls;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-sm example-btn";
+    button.textContent = "填入示例";
+    button.title = "填入示例数据和示例选项，快速看效果（可撤销）";
+    button.addEventListener("click", () => applyExample(tool));
+    bar.appendChild(button);
+  }
+
+  function applyExample(tool) {
+    const example = tool.example || {};
+    const exampleInput = typeof example.input === "string" ? example.input : "";
+    const previousInput = el.input.value;
+    const previousInput2 = el.input2.value;
+    const previousState =
+      activeToolId === tool.id && activeInstance
+        ? Object.assign({}, toolStates[tool.id] || {}, activeInstance.getState())
+        : Object.assign({}, toolStates[tool.id] || {});
+
+    el.input.value = exampleInput;
+    if (tool.dualInput) {
+      el.input2.value = typeof example.input2 === "string" ? example.input2 : "";
+    }
+    activateTool(tool.id, { force: true, state: Object.assign({}, previousState, example.state || {}) });
+    persistInputSoon();
+    el.input.focus();
+    toast("已填入示例", {
+      actionLabel: "撤销",
+      onAction() {
+        // 用户已改动输入时不再覆盖
+        if (el.input.value !== exampleInput) {
+          return;
+        }
+        el.input.value = previousInput;
+        if (tool.dualInput) {
+          el.input2.value = previousInput2;
+        }
+        activateTool(tool.id, { force: true, state: previousState });
+        persistInputNow();
+      }
+    });
   }
 
   function activateTool(id, options) {
@@ -265,6 +371,10 @@
     }
 
     activeToolId = tool.id;
+    // 调用方（如“填入示例”/撤销）可直接指定本次工具状态，覆盖已保存的旧状态
+    if (opts.state && typeof opts.state === "object") {
+      toolStates[tool.id] = Object.assign({}, opts.state);
+    }
     for (const button of el.toolTabs.querySelectorAll(".tool-tab")) {
       const isActive = button.dataset.toolId === tool.id;
       button.classList.toggle("active", isActive);
@@ -287,6 +397,7 @@
 
     const initialState = Object.assign({}, tool.defaultState || {}, toolStates[tool.id] || {});
     activeInstance = tool.mount(el.toolControls, shell, initialState);
+    attachExampleButton(tool);
 
     // 记住“上次使用的工具”并同步到 hash，方便直接收藏 #sql-in 之类的地址
     if (location.hash !== `#${tool.id}`) {
@@ -322,7 +433,7 @@
       return;
     }
     try {
-      const text = await file.text();
+      const text = stripBom(await file.text());
       const textarea = target === "input2" ? el.input2 : el.input;
       textarea.value = text;
       recompute();
@@ -339,20 +450,52 @@
       toast("暂无数据");
       return;
     }
-    // 与原站点一致：导出时把换行转成 CRLF
-    const blob = new Blob([text.replace(/\n/g, "\r\n")], { type: "text/plain;charset=utf-8" });
+    const tool = tools.find((item) => item.id === activeToolId);
+    // 工具可声明 exportFile: { ext: "sql" | "json", crlf: true }；
+    // 默认按 LF 导出，只有「分隔符」保留原站点的 CRLF 行为
+    const exportMeta = (tool && tool.exportFile) || {};
+    const ext = exportMeta.ext || "txt";
+    const body = exportMeta.crlf === true ? text.replace(/\r?\n/g, "\r\n") : text;
+    const blob = new Blob([body], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
     const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
     const link = document.createElement("a");
     link.href = url;
-    link.download = `my-split-${stamp}.txt`;
+    link.download = `my-toolbox-${activeToolId || "tool"}-${stamp}.${ext}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast("已保存");
+  }
+
+  async function copyText(text) {
+    if (!text) {
+      return false;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // 某些受保护页面里 Clipboard API 会被拒绝，退回 execCommand
+    }
+    try {
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.setAttribute("readonly", "");
+      helper.style.position = "fixed";
+      helper.style.top = "-1000px";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      const ok = document.execCommand("copy");
+      helper.remove();
+      return ok;
+    } catch {
+      return false;
+    }
   }
 
   async function copyOutput() {
@@ -361,29 +504,19 @@
       toast("暂无数据");
       return;
     }
-    try {
-      await navigator.clipboard.writeText(text);
-      toast("已复制");
-      return;
-    } catch {
-      // 某些受保护页面里 Clipboard API 会被拒绝，退回 execCommand
-    }
-    try {
-      el.output.focus();
-      el.output.select();
-      const ok = document.execCommand("copy");
-      el.output.setSelectionRange(0, 0);
-      toast(ok ? "已复制" : "复制失败，请手动复制");
-    } catch {
-      toast("复制失败，请手动复制");
-    }
+    const ok = await copyText(text);
+    toast(ok ? "已复制" : "复制失败，请手动复制");
   }
 
   /* ---------------- 共享事件绑定 ---------------- */
 
   function bindTextareaInput(textarea) {
     textarea.addEventListener("input", () => {
-      recompute();
+      if (textarea.value.length > LARGE_INPUT_THRESHOLD) {
+        scheduleRecompute();
+      } else {
+        recompute();
+      }
       persistInputSoon();
     });
   }
@@ -422,13 +555,55 @@
     bindTextareaInput(el.input);
     bindTextareaInput(el.input2);
 
+    // 清空只作用于左侧/共享输入（不再连带清掉对比工具隐藏的右侧输入），并保留一次撤销机会
     el.clear.addEventListener("click", () => {
+      const previous = el.input.value;
+      if (!previous) {
+        el.input.focus();
+        return;
+      }
       el.input.value = "";
-      el.input2.value = "";
       recompute(); // 同时递增 computeSeq，丢弃可能还在路上的异步计算结果
       persistInputSoon();
       el.input.focus();
-      toast("已清空");
+      toast("已清空输入", {
+        actionLabel: "撤销",
+        onAction() {
+          if (el.input.value !== "") {
+            return; // 清空后用户又输入了新内容，不覆盖
+          }
+          el.input.value = previous;
+          recompute();
+          persistInputNow();
+          el.input.focus();
+          toast("已恢复");
+        }
+      });
+    });
+
+    // 结果回填到输入框：在同一工具里继续处理（例如 SQL IN 结果 → 分隔符），不用手动复制粘贴
+    el.useOutput.addEventListener("click", () => {
+      const output = el.output.value;
+      if (!output) {
+        toast("暂无结果");
+        return;
+      }
+      const previous = el.input.value;
+      el.input.value = output;
+      recompute();
+      persistInputNow();
+      el.input.focus();
+      toast("结果已填入输入", {
+        actionLabel: "撤销",
+        onAction() {
+          if (el.input.value !== output) {
+            return; // 回填后用户改过输入，不覆盖
+          }
+          el.input.value = previous;
+          recompute();
+          persistInputNow();
+        }
+      });
     });
 
     el.copy.addEventListener("click", copyOutput);
@@ -485,6 +660,7 @@
       }
     },
     persistInputSoon,
+    copyText,
     recompute,
     setHint,
     toast,
@@ -511,8 +687,8 @@
 
     const pending = await consumePendingText();
     const savedInput = typeof stored[STORAGE_INPUT] === "string" ? stored[STORAGE_INPUT] : "";
-    el.input.value = pending || savedInput;
-    el.input2.value = typeof stored[STORAGE_INPUT_RIGHT] === "string" ? stored[STORAGE_INPUT_RIGHT] : "";
+    el.input.value = stripBom(pending || savedInput);
+    el.input2.value = stripBom(typeof stored[STORAGE_INPUT_RIGHT] === "string" ? stored[STORAGE_INPUT_RIGHT] : "");
 
     const hashId = location.hash.replace(/^#/, "");
     const storedActive = typeof stored[STORAGE_ACTIVE_TOOL] === "string" ? stored[STORAGE_ACTIVE_TOOL] : "";
