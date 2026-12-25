@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <!-- 上方两个白块 + 中间的小圆点：表示被分隔符拆开的字段 -->
+  <rect x="24" y="30" width="30" height="26" rx="8" fill="#ffffff"/>
+  <circle cx="64" cy="52" r="5" fill="#ffffff"/>
+  <rect x="74" y="30" width="30" height="26" rx="8" fill="#ffffff"/>
+  <!-- 向下的箭头：表示转换成多行 -->
+  <path d="M64 66v14m0 0l-9-9m9 9l9-9" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 下方两条横线：表示拆分后的每一行 -->
+  <rect x="30" y="90" width="68" height="9" rx="4.5" fill="#ffffff"/>
+  <rect x="30" y="105" width="46" height="9" rx="4.5" fill="#ffffff" opacity="0.8"/>
+</svg>

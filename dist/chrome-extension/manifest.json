@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "我的工具箱",
+  "version": "1.0.0",
+  "description": "离线工具箱：分隔符、SQL IN、排序去重、正则、编码/时间、JSON、模板、对比，所有处理都在本机完成，不上传数据。",
+  "minimum_chrome_version": "102",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "打开我的工具箱（新标签页）"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["storage", "activeTab", "scripting", "contextMenus", "clipboardWrite"]
+}

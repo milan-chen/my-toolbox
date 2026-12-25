@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的工具箱</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img class="brand-icon" src="icons/icon48.png" alt="" width="32" height="32">
+      <div class="brand-text">
+        <h1>我的工具箱</h1>
+        <p>分隔符 · SQL · 模板 · 排序去重 · 正则 · JSON · 编码/时间 · 对比 · 全部在本机处理，不上传</p>
+      </div>
+    </div>
+    <nav id="toolTabs" class="tool-tabs" role="tablist" aria-label="工具切换"></nav>
+  </header>
+
+  <main>
+    <section id="toolControls" class="tool-controls" aria-label="工具选项"></section>
+
+    <section class="editors" id="editors">
+      <div class="pane pane-input">
+        <div class="pane-head">
+          <span class="pane-title" id="inputTitle">输入</span>
+          <span id="inputStat" class="stat"></span>
+          <span class="spacer"></span>
+          <button id="loadFile" class="btn btn-sm" type="button" title="选择本地文本文件">打开文件</button>
+          <input id="fileInput" type="file" accept="text/*,.txt,.csv,.tsv,.log,.json,.xml,.md,.yml,.yaml,.properties,.sql" hidden>
+          <button id="clear" class="btn btn-sm btn-warn" type="button">清空</button>
+        </div>
+        <textarea id="input" placeholder="" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <div class="pane pane-second" id="input2Pane" hidden>
+        <div class="pane-head">
+          <span class="pane-title" id="input2Title">新文本</span>
+          <span id="input2Stat" class="stat"></span>
+          <span class="spacer"></span>
+          <button id="loadFile2" class="btn btn-sm" type="button" title="选择本地文本文件">打开文件</button>
+          <input id="fileInput2" type="file" accept="text/*,.txt,.csv,.tsv,.log,.json,.xml,.md,.yml,.yaml,.properties,.sql" hidden>
+        </div>
+        <textarea id="input2" placeholder="" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <div class="pane pane-output" id="outputPane">
+        <div class="pane-head">
+          <span class="pane-title" id="outputTitle">结果</span>
+          <span id="outputStat" class="stat"></span>
+          <span id="hint" class="hint" role="status"></span>
+          <span class="spacer"></span>
+          <button id="copy" class="btn btn-primary btn-sm" type="button">复制</button>
+          <button id="save" class="btn btn-sm" type="button">保存</button>
+        </div>
+        <textarea id="output" placeholder="" spellcheck="false" autocomplete="off"></textarea>
+        <div id="diffView" class="diff-view" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="core.js"></script>
+  <script src="tools-core.js"></script>
+  <script src="tools/split-tool.js"></script>
+  <script src="tools/sql-in-tool.js"></script>
+  <script src="tools/sort-tool.js"></script>
+  <script src="tools/regex-tool.js"></script>
+  <script src="tools/encode-time-tool.js"></script>
+  <script src="tools/json-tool.js"></script>
+  <script src="tools/template-tool.js"></script>
+  <script src="tools/diff-tool.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

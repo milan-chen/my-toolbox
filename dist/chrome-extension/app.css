@@ -1,0 +1,653 @@
+/* 我的工具箱 · Chrome 扩展界面样式（点击扩展图标后在新标签页打开） */
+:root {
+  color-scheme: light dark;
+  --bg: #f3f6fb;
+  --panel: #ffffff;
+  --panel-soft: #f8fafc;
+  --border: #dbe2ee;
+  --text: #172033;
+  --muted: #667085;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --warn: #dc2626;
+  --warn-soft: rgba(220, 38, 38, 0.1);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --focus: 0 0 0 2px rgba(37, 99, 235, 0.28);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1522;
+    --panel: #151d2e;
+    --panel-soft: #1a2438;
+    --border: #2a3650;
+    --text: #e6ecf7;
+    --muted: #94a3b8;
+    --accent: #4f8df9;
+    --accent-hover: #6aa1ff;
+    --accent-soft: rgba(79, 141, 249, 0.16);
+    --warn: #f87171;
+    --warn-soft: rgba(248, 113, 113, 0.14);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --focus: 0 0 0 2px rgba(79, 141, 249, 0.4);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: 100vw;
+  height: 100vh;
+  min-width: 720px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 顶部栏 ---------- */
+.app-header {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 14px 16px 10px;
+  flex: none;
+}
+
+/* ---------- 工具切换标签 ---------- */
+.tool-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.tool-tab {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.tool-tab:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tool-tab.active {
+  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.tool-tab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-icon {
+  border-radius: 8px;
+  flex: none;
+  box-shadow: var(--shadow);
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-text p {
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 主区域 ---------- */
+main {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+.tool-controls {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 8px;
+  box-shadow: var(--shadow);
+}
+
+.toolbar.tool-actions {
+  padding: 4px 8px;
+  min-height: 34px;
+  justify-content: flex-end;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  font-size: 12.5px;
+}
+
+.chk input {
+  accent-color: var(--accent);
+  margin: 0;
+  cursor: pointer;
+}
+
+.sep-label,
+.field-label {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.field-disabled {
+  opacity: 0.45;
+}
+
+.field-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.select {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+
+.select:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+.select:disabled,
+.text-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.text-input {
+  width: 88px;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-soft);
+  color: var(--text);
+  font: 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+
+.text-input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+.text-input-wide {
+  width: 220px;
+  font-family: inherit;
+  font-size: 12.5px;
+}
+
+.text-input-narrow {
+  width: 54px;
+  text-align: center;
+}
+
+.sep-input {
+  width: 56px;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel-soft);
+  color: var(--text);
+  font: 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.sep-input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+.sep-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sep-presets button {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--panel-soft);
+  color: var(--muted);
+  font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.sep-presets button:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.sep-presets button.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* ---------- 按钮 ---------- */
+.btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.btn:active {
+  transform: translateY(0.5px);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.btn-sm {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: #ffffff;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.btn-ghost:hover {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.btn-warn:hover {
+  color: var(--warn);
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--warn);
+  min-height: 16px;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+.action-label {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------- 编辑区 ---------- */
+.editors {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 10px;
+}
+
+.pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.pane-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 11px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-soft);
+}
+
+.pane-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.stat {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pane textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: var(--panel);
+  color: var(--text);
+  font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+}
+
+.pane textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.65;
+}
+
+.pane textarea.drag-over {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ---------- 双输入布局（文本对比） ---------- */
+.editors.diff-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.editors.diff-layout .pane-output {
+  grid-column: 1 / -1;
+}
+
+/* ---------- 对比可视化 ---------- */
+.diff-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel);
+  font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+.diff-summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--panel-soft);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+
+.diff-count-add {
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.diff-count-del {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.diff-line {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff-sign {
+  flex: none;
+  width: 12px;
+  color: var(--muted);
+  user-select: none;
+}
+
+.diff-line.add {
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.diff-line.add .diff-sign {
+  color: #16a34a;
+}
+
+.diff-line.del {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.diff-line.del .diff-sign {
+  color: #dc2626;
+}
+
+.diff-empty {
+  padding: 16px 14px;
+  color: var(--muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  .diff-line.add {
+    background: rgba(34, 197, 94, 0.18);
+  }
+  .diff-line.del {
+    background: rgba(239, 68, 68, 0.2);
+  }
+  .diff-count-add {
+    color: #4ade80;
+  }
+  .diff-count-del {
+    color: #f87171;
+  }
+}
+
+/* ---------- 模板输入框 ---------- */
+.toolbar.template-bar {
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.template-textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 58px;
+  max-height: 200px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  background: var(--panel-soft);
+  color: var(--text);
+  font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.template-textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.65;
+}
+
+.template-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
+}
+
+/* ---------- 提示条 ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translate(-50%, 8px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  font-size: 12.5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s, transform 0.18s;
+  z-index: 10;
+  max-width: 80%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-color-scheme: dark) {
+  .toast {
+    background: rgba(226, 232, 240, 0.94);
+    color: #0f1522;
+  }
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
