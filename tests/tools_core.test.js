@@ -993,6 +993,27 @@ test("CSV → JSON：表头去重/空表头补名，列数多于表头报错带�
   assert.ok(res.message.includes("第 3 行"));
 });
 
+test("CSV → JSON：重名列生成的后缀不能和靠后的原始列名撞车", () => {
+  // id,id,id_2 过去会生成两个 id_2，前一列的值被后者覆盖；三列都必须保留
+  const res = ToolsCore.csvJsonTool("id,id,id_2\n1,2,3", { mode: "csv-to-json" });
+  assert.equal(res.ok, true);
+  const rows = JSON.parse(res.output);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, "1");
+  assert.equal(rows[0].id_2, "3"); // 原始列 id_2 保留原名
+  assert.equal(rows[0].id_3, "2"); // 重名的第二个 id 让开 _2 取 _3
+  assert.equal(Object.keys(rows[0]).length, 3);
+});
+
+test("JSON → CSV：constructor / __proto__ 等原型属性名当字段不丢失、缺失时不被原型值污染", () => {
+  const res = ToolsCore.csvJsonTool('[{"constructor":"x","__proto__":"y","a":1},{"a":2}]', {
+    mode: "json-to-csv"
+  });
+  assert.equal(res.ok, true);
+  // 第二行没有 constructor/__proto__ 字段：应补空，而不是输出 Object.prototype 上的原型值
+  assert.equal(res.output, "constructor,__proto__,a\nx,y,1\n,,2");
+});
+
 test("JSON → CSV：字段并集、缺失补空、引号/换行转义、嵌套对象转 JSON 字符串", () => {
   const input = JSON.stringify([
     { id: 1, name: "alice", note: 'a,"b"' },

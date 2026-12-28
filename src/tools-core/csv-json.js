@@ -35,17 +35,27 @@
     return cell;
   }
 
-  // 表头去重：空表头补「列N」，重名加 _2/_3 后缀，避免对象属性互相覆盖
+  // 表头去重：空表头补「列N」，重名加 _2/_3 后缀，避免对象属性互相覆盖。
+  // 先预留全部原始表头：后缀要避开靠后的同名原列，否则 id,id,id_2 会生成两个 id_2 互相覆盖
   function normalizeHeaders(cells) {
-    var counts = {};
-    return cells.map(function (cell, index) {
-      var name = cell.trim() === "" ? "列" + (index + 1) : cell.trim();
-      if (Object.prototype.hasOwnProperty.call(counts, name)) {
-        counts[name] += 1;
-        name = name + "_" + counts[name];
-      } else {
-        counts[name] = 1;
+    var reserved = new Set();
+    cells.forEach(function (cell) {
+      var text = cell.trim();
+      if (text !== "") {
+        reserved.add(text);
       }
+    });
+    var used = new Set();
+    return cells.map(function (cell, index) {
+      var base = cell.trim() === "" ? "列" + (index + 1) : cell.trim();
+      var name = base;
+      var suffix = 2;
+      // 当前名被占用，或是与原列撞名的后缀名时继续往后找
+      while (used.has(name) || (name !== base && reserved.has(name))) {
+        name = base + "_" + suffix;
+        suffix += 1;
+      }
+      used.add(name);
       return name;
     });
   }
@@ -168,15 +178,16 @@
       }
       // 字段集合 = 所有对象 key 的并集，按首次出现顺序；缺字段的行补空
       var columns = [];
-      var seenColumns = {};
+      // 用 Set 而不是普通对象做去重表：constructor / __proto__ 等字段名不会撞上 Object.prototype
+      var seenColumns = new Set();
       for (var i = 0; i < data.length; i += 1) {
         var item = data[i];
         if (!item || typeof item !== "object" || Array.isArray(item)) {
           return { ok: false, error: "NOT_OBJECT_ARRAY", line: i + 1, output: "" };
         }
         Object.keys(item).forEach(function (key) {
-          if (!seenColumns[key]) {
-            seenColumns[key] = true;
+          if (!seenColumns.has(key)) {
+            seenColumns.add(key);
             columns.push(key);
           }
         });
@@ -197,7 +208,11 @@
         lines.push(
           columns
             .map(function (key) {
-              return csvEscape(entry[key], outDelimiter);
+              // 只读自有属性：行里缺 constructor / __proto__ 等字段时补空，不能取到原型上的值
+              return csvEscape(
+                Object.prototype.hasOwnProperty.call(entry, key) ? entry[key] : undefined,
+                outDelimiter
+              );
             })
             .join(outDelimiter)
         );

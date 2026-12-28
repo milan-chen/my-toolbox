@@ -29,7 +29,7 @@
 1. 打开 `chrome://extensions/`
 2. 右上角打开 **开发者模式**
 3. 点 **加载已解压的扩展程序**
-4. 选择目录：`~/Documents/my/myproject/浏览器拓展/my-toolbox/dist/chrome-extension`
+4. 选择目录：`~/Documents/my/myproject/浏览器拓展/my-toolbox/dist/chrome-extension`（刚克隆还没有该目录时，先在项目根目录执行 `python3 build.py` 生成）
 5. 建议把扩展固定到工具栏（拼图图标 → 图钉）
 
 ---
@@ -434,7 +434,7 @@ Toolbox.tools.push({
 - 持久化状态可能来自旧版本：`mount` 里用 `Object.assign({}, defaultState, initialState)` 合并，并兼容旧值（参考模板工具把旧的 `\\t` 迁移为 `auto`）。
 - 页面壳在调用 `compute` 前会统一剥离输入开头的 UTF-8 BOM（`stripBom`），工具逻辑无需各自处理。
 - 输入超过 100KB 时页面壳会延迟 150ms 再 `recompute()`；工具的 `compute` 需保持纯函数、可重复调用（异步用 Promise 返回即可）。
-- `dist/chrome-extension/` 是构建产物，但**随仓库提交**，方便克隆后直接加载；每次改 `src/` 后重新 `python3 build.py` 并一起提交，不要手改 `dist/`。
+- `dist/chrome-extension/` 是构建产物，已加入 `.gitignore` **不入库**（避免与源码不同步）；每次改 `src/` 后重新 `python3 build.py` 生成并刷新扩展，不要手改 `dist/`。
 - 单测命令用 `node --test tests/*.test.js`（不要省通配符，Node 24 会把目录当模块路径）。
 
 ---

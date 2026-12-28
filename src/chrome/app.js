@@ -149,6 +149,9 @@
 
   function scheduleRecompute() {
     cancelScheduledRecompute();
+    // 立即递增版本号让在途异步结果作废：防抖窗口内上一轮结果迟到时不能再写回，
+    // 否则旧结果会覆盖用户刚输入的新文本（点「作为输入」还会把旧结果填回输入框）
+    computeSeq += 1;
     recomputeTimer = setTimeout(() => {
       recomputeTimer = null;
       recompute();
@@ -179,7 +182,7 @@
   }
 
   // compute 可以同步返回，也可以返回 Promise（正则工具把匹配放进 Web Worker 并带超时）；
-  // computeSeq 用来丢弃用户继续输入/切换工具后到达的过期异步结果。
+  // computeSeq 用来丢弃用户继续输入/切换工具后到达的过期异步结果（进入防抖时也会先递增）。
   function recompute() {
     cancelScheduledRecompute();
     if (!activeInstance) {
@@ -375,12 +378,13 @@
     // example 省略 input 时不改输入框（如「获取当前时间戳」模式不需要示例输入）
     const hasExampleInput = typeof example.input === "string";
     const exampleInput = hasExampleInput ? example.input : previousInput;
+    const exampleInput2 = typeof example.input2 === "string" ? example.input2 : "";
 
     if (hasExampleInput) {
       el.input.value = exampleInput;
     }
     if (tool.dualInput) {
-      el.input2.value = typeof example.input2 === "string" ? example.input2 : "";
+      el.input2.value = exampleInput2;
     }
     activateTool(tool.id, { force: true, state: Object.assign({}, previousState, example.state || {}) });
     persistInputSoon();
@@ -388,16 +392,54 @@
     toast("已填入示例", {
       actionLabel: "撤销",
       onAction() {
-        // 用户已改动输入时不再覆盖
-        if (el.input.value !== exampleInput) {
+        // 切走工具后这次撤销失去上下文，直接作废
+        if (activeToolId !== tool.id) {
           return;
         }
-        el.input.value = previousInput;
-        if (tool.dualInput) {
-          el.input2.value = previousInput2;
+        // 只回滚仍停留在示例值上的字段：撤销前用户又改过的输入和选项保留
+        let restored = false;
+        let kept = false;
+        if (hasExampleInput) {
+          if (el.input.value === exampleInput) {
+            el.input.value = previousInput;
+            restored = true;
+          } else {
+            kept = true;
+          }
         }
-        activateTool(tool.id, { force: true, state: previousState });
-        persistInputNow();
+        if (tool.dualInput) {
+          if (el.input2.value === exampleInput2) {
+            el.input2.value = previousInput2;
+            restored = true;
+          } else {
+            kept = true;
+          }
+        }
+        const appliedState = example.state || {};
+        const currentState = Object.assign(
+          {},
+          toolStates[tool.id] || {},
+          activeInstance ? activeInstance.getState() : {}
+        );
+        const nextState = Object.assign({}, currentState);
+        for (const key of Object.keys(appliedState)) {
+          if (currentState[key] === appliedState[key]) {
+            if (Object.prototype.hasOwnProperty.call(previousState, key)) {
+              nextState[key] = previousState[key];
+            } else {
+              delete nextState[key];
+            }
+            restored = true;
+          } else {
+            kept = true;
+          }
+        }
+        if (restored) {
+          activateTool(tool.id, { force: true, state: nextState });
+          persistInputNow();
+        }
+        el.input.focus();
+        toast(restored ? (kept ? "已恢复示例前的内容，保留了你后来的修改" : "已恢复") : "内容已被修改，未撤销");
       }
     });
   }
