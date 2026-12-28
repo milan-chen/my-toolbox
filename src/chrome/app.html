@@ -7,57 +7,73 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="app-header">
+  <aside class="sidebar" aria-label="工具导航">
     <div class="brand">
-      <img class="brand-icon" src="icons/icon48.png" alt="" width="32" height="32">
+      <img class="brand-icon" src="icons/icon48.png" alt="" width="30" height="30">
       <div class="brand-text">
         <h1>我的工具箱</h1>
-        <p id="brandSubtitle"></p>
       </div>
     </div>
-    <nav id="toolTabs" class="tool-tabs" role="tablist" aria-label="工具切换"></nav>
-  </header>
+    <nav id="toolTabs" class="tool-nav" role="tablist" aria-label="工具切换" aria-orientation="vertical"></nav>
+    <div class="sidebar-foot" title="所有转换都在本机浏览器里完成">
+      <span class="local-dot" aria-hidden="true"></span>
+      <span class="sidebar-foot-text">
+        <strong>全部在本机处理</strong>
+        <em>数据不上传，无网络请求</em>
+      </span>
+    </div>
+  </aside>
 
-  <main>
-    <section id="toolControls" class="tool-controls" aria-label="工具选项"></section>
+  <div class="workspace">
+    <header class="workspace-head">
+      <span class="workspace-icon" id="workspaceIcon" aria-hidden="true"></span>
+      <div class="workspace-title">
+        <h2 id="workspaceTitle"></h2>
+        <p id="workspaceDesc"></p>
+      </div>
+    </header>
 
-    <section class="editors" id="editors">
-      <div class="pane pane-input">
-        <div class="pane-head">
-          <span class="pane-title" id="inputTitle">输入</span>
-          <span id="inputStat" class="stat"></span>
-          <span class="spacer"></span>
-          <button id="loadFile" class="btn btn-sm" type="button" title="选择本地文本文件">打开文件</button>
-          <input id="fileInput" type="file" accept="text/*,.txt,.csv,.tsv,.log,.json,.xml,.md,.yml,.yaml,.properties,.sql" hidden>
-          <button id="clear" class="btn btn-sm btn-warn" type="button">清空</button>
+    <main>
+      <section id="toolControls" class="tool-controls" aria-label="工具选项"></section>
+
+      <section class="editors" id="editors">
+        <div class="pane pane-input">
+          <div class="pane-head">
+            <span class="pane-title" id="inputTitle">输入</span>
+            <span id="inputStat" class="stat"></span>
+            <span class="spacer"></span>
+            <button id="loadFile" class="btn btn-sm" type="button" title="选择本地文本文件">打开文件</button>
+            <input id="fileInput" type="file" accept="text/*,.txt,.csv,.tsv,.log,.json,.xml,.md,.yml,.yaml,.properties,.sql" hidden>
+            <button id="clear" class="btn btn-sm btn-warn" type="button">清空</button>
+          </div>
+          <textarea id="input" placeholder="" spellcheck="false" autocomplete="off"></textarea>
         </div>
-        <textarea id="input" placeholder="" spellcheck="false" autocomplete="off"></textarea>
-      </div>
-      <div class="pane pane-second" id="input2Pane" hidden>
-        <div class="pane-head">
-          <span class="pane-title" id="input2Title">新文本</span>
-          <span id="input2Stat" class="stat"></span>
-          <span class="spacer"></span>
-          <button id="loadFile2" class="btn btn-sm" type="button" title="选择本地文本文件">打开文件</button>
-          <input id="fileInput2" type="file" accept="text/*,.txt,.csv,.tsv,.log,.json,.xml,.md,.yml,.yaml,.properties,.sql" hidden>
+        <div class="pane pane-second" id="input2Pane" hidden>
+          <div class="pane-head">
+            <span class="pane-title" id="input2Title">新文本</span>
+            <span id="input2Stat" class="stat"></span>
+            <span class="spacer"></span>
+            <button id="loadFile2" class="btn btn-sm" type="button" title="选择本地文本文件">打开文件</button>
+            <input id="fileInput2" type="file" accept="text/*,.txt,.csv,.tsv,.log,.json,.xml,.md,.yml,.yaml,.properties,.sql" hidden>
+          </div>
+          <textarea id="input2" placeholder="" spellcheck="false" autocomplete="off"></textarea>
         </div>
-        <textarea id="input2" placeholder="" spellcheck="false" autocomplete="off"></textarea>
-      </div>
-      <div class="pane pane-output" id="outputPane">
-        <div class="pane-head">
-          <span class="pane-title" id="outputTitle">结果</span>
-          <span id="outputStat" class="stat"></span>
-          <span id="hint" class="hint" role="status"></span>
-          <span class="spacer"></span>
-          <button id="useOutput" class="btn btn-sm" type="button" title="把结果填进左侧输入，继续在当前工具里处理">作为输入</button>
-          <button id="copy" class="btn btn-primary btn-sm" type="button">复制</button>
-          <button id="save" class="btn btn-sm" type="button">保存</button>
+        <div class="pane pane-output" id="outputPane">
+          <div class="pane-head">
+            <span class="pane-title" id="outputTitle">结果</span>
+            <span id="outputStat" class="stat"></span>
+            <span id="hint" class="hint" role="status"></span>
+            <span class="spacer"></span>
+            <button id="useOutput" class="btn btn-sm" type="button" title="把结果填进左侧输入，继续在当前工具里处理">作为输入</button>
+            <button id="copy" class="btn btn-primary btn-sm" type="button">复制</button>
+            <button id="save" class="btn btn-sm" type="button">保存</button>
+          </div>
+          <textarea id="output" placeholder="" spellcheck="false" autocomplete="off"></textarea>
+          <div id="diffView" class="diff-view" hidden></div>
         </div>
-        <textarea id="output" placeholder="" spellcheck="false" autocomplete="off"></textarea>
-        <div id="diffView" class="diff-view" hidden></div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="core.js"></script>
@@ -66,18 +82,30 @@
   <script src="tools-core/sql-in.js"></script>
   <script src="tools-core/sort.js"></script>
   <script src="tools-core/regex.js"></script>
-  <script src="tools-core/encode-time.js"></script>
+  <script src="tools-core/text-codec.js"></script>
+  <script src="tools-core/hash.js"></script>
+  <!-- timestamp.js 提供时区函数，cron.js 依赖它，必须排在前面 -->
+  <script src="tools-core/timestamp.js"></script>
   <script src="tools-core/json.js"></script>
   <script src="tools-core/template.js"></script>
   <script src="tools-core/diff.js"></script>
+  <!-- csv-json 依赖 json/template，cron 依赖 timestamp，必须排在它们之后 -->
+  <script src="tools-core/csv-json.js"></script>
+  <script src="tools-core/sql-format.js"></script>
+  <script src="tools-core/cron.js"></script>
   <script src="tools/split-tool.js"></script>
   <script src="tools/sql-in-tool.js"></script>
+  <script src="tools/sql-format-tool.js"></script>
   <script src="tools/sort-tool.js"></script>
   <script src="tools/regex-tool.js"></script>
-  <script src="tools/encode-time-tool.js"></script>
+  <script src="tools/text-codec-tool.js"></script>
+  <script src="tools/hash-tool.js"></script>
+  <script src="tools/timestamp-tool.js"></script>
   <script src="tools/json-tool.js"></script>
   <script src="tools/template-tool.js"></script>
   <script src="tools/diff-tool.js"></script>
+  <script src="tools/csv-json-tool.js"></script>
+  <script src="tools/cron-tool.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

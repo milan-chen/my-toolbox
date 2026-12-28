@@ -48,6 +48,25 @@
     }
   };
 
+  // 每个生成方式各配一份示例：填示例时按当前模式取对应输入与模板字段
+  const EXAMPLES = {
+    insert: {
+      input: "order_no\tamount\tstatus\nA001\t100\tPAID\nA002\t200\tREFUND",
+      state: { table: "t_order", columns: "", template: "" }
+    },
+    "insert-template": {
+      input: "uid\tsource_openid\n1001\topenid_aaa\n1002\topenid_bbb",
+      state: {
+        table: "",
+        template: "INSERT INTO t_user\n(id, openid, status)\nVALUES\n({uid}, {source_openid}, 'NORMAL'),"
+      }
+    },
+    template: {
+      input: "order_no\tamount\tstatus\nA001\t100\tPAID\nA002\t200\tREFUND",
+      state: { template: "UPDATE t_order SET status='{2}' WHERE order_no='{0}' AND amount={1};" }
+    }
+  };
+
   const CONTROLS_HTML = `
     <div class="toolbar">
       <label class="field-label" for="tplMode">生成方式</label>
@@ -96,19 +115,18 @@
   Toolbox.tools.push({
     id: "template",
     label: "模板",
+    group: "数据格式",
+    desc: "多行数据批量生成 SQL（INSERT / 自定义模板）",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg>',
     defaultState: DEFAULT_STATE,
     exportFile: { ext: "sql" },
-    example: {
-      state: {
-        mode: "insert",
-        delimiter: "auto",
-        hasHeader: true,
-        table: "t_order",
-        columns: "",
-        template: "",
-        insertQuote: "auto"
-      },
-      input: "order_no\tamount\tstatus\nA001\t100\tPAID\nA002\t200\tREFUND"
+    example(state) {
+      const mode = state && EXAMPLES[state.mode] ? state.mode : "insert";
+      const entry = EXAMPLES[mode];
+      return {
+        state: Object.assign({ mode }, entry.state || {}),
+        input: entry.input
+      };
     },
     placeholders: PLACEHOLDERS.insert,
     mount(container, shell, initialState) {

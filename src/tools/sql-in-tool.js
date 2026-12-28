@@ -52,6 +52,9 @@
   Toolbox.tools.push({
     id: "sql-in",
     label: "SQL IN",
+    group: "数据格式",
+    desc: "列值转 IN 列表或 SQL 元组",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>',
     defaultState: DEFAULT_STATE,
     example: {
       state: {

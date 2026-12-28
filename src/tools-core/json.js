@@ -274,4 +274,6 @@
   }
 
   ToolsCore.jsonTool = jsonTool;
+  // 供 csv-json.js 复用同一套 JSON 解析/错误定位逻辑
+  ToolsCore.parseJsonText = parseJsonText;
 })(typeof globalThis !== "undefined" ? globalThis : this);

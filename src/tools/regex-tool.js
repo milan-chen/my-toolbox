@@ -68,6 +68,9 @@
   Toolbox.tools.push({
     id: "regex",
     label: "正则",
+    group: "文本处理",
+    desc: "正则提取匹配与替换",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m14 5-4 14"/></svg>',
     defaultState: DEFAULT_STATE,
     example: {
       state: {

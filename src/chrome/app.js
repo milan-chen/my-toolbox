@@ -44,7 +44,9 @@
     inputStat: $("inputStat"),
     input2Stat: $("input2Stat"),
     outputStat: $("outputStat"),
-    brandSubtitle: $("brandSubtitle"),
+    workspaceIcon: $("workspaceIcon"),
+    workspaceTitle: $("workspaceTitle"),
+    workspaceDesc: $("workspaceDesc"),
     useOutput: $("useOutput"),
     copy: $("copy"),
     save: $("save"),
@@ -285,21 +287,49 @@
 
   /* ---------------- 工具切换 ---------------- */
 
+  // 侧边栏分组顺序固定在这里；工具只声明 group，未列出的分组按注册顺序追加到最后
+  const GROUP_ORDER = ["文本处理", "数据格式", "开发辅助"];
+
   function renderTabs() {
     el.toolTabs.innerHTML = "";
+    const groups = new Map();
     for (const tool of tools) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "tool-tab";
-      button.dataset.toolId = tool.id;
-      button.textContent = tool.label;
-      button.setAttribute("role", "tab");
-      button.addEventListener("click", () => activateTool(tool.id));
-      el.toolTabs.appendChild(button);
+      const name = tool.group || "其他";
+      if (!groups.has(name)) {
+        groups.set(name, []);
+      }
+      groups.get(name).push(tool);
     }
-    // 副标题从已注册工具动态生成，新增/调整工具时不会和 tab 顺序脱节
-    if (el.brandSubtitle) {
-      el.brandSubtitle.textContent = `${tools.map((tool) => tool.label).join(" · ")} · 全部在本机处理，不上传`;
+    const groupNames = GROUP_ORDER.filter((name) => groups.has(name)).concat(
+      Array.from(groups.keys()).filter((name) => !GROUP_ORDER.includes(name))
+    );
+    for (const name of groupNames) {
+      const group = document.createElement("div");
+      group.className = "nav-group";
+      const groupLabel = document.createElement("div");
+      groupLabel.className = "nav-group-label";
+      groupLabel.textContent = name;
+      group.appendChild(groupLabel);
+      for (const tool of groups.get(name)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tool-tab";
+        button.dataset.toolId = tool.id;
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-selected", "false");
+        button.title = tool.desc ? `${tool.label} — ${tool.desc}` : tool.label;
+        // icon 是工具源码里写死的静态 SVG 字符串，不含用户输入，可直接 innerHTML
+        if (tool.icon) {
+          button.innerHTML = tool.icon;
+        }
+        const text = document.createElement("span");
+        text.className = "tool-tab-label";
+        text.textContent = tool.label;
+        button.appendChild(text);
+        button.addEventListener("click", () => activateTool(tool.id));
+        group.appendChild(button);
+      }
+      el.toolTabs.appendChild(group);
     }
   }
 
@@ -318,17 +348,30 @@
     bar.appendChild(button);
   }
 
+  // example 可以是对象，也可以是函数 (state) => ({ state, input, input2 })：
+  // 后者用于按当前选项（如操作模式）给不同示例，避免「填入示例」永远只填固定那份
+  function resolveExample(tool, state) {
+    if (typeof tool.example === "function") {
+      return tool.example(state) || {};
+    }
+    return tool.example || {};
+  }
+
   function applyExample(tool) {
-    const example = tool.example || {};
-    const exampleInput = typeof example.input === "string" ? example.input : "";
     const previousInput = el.input.value;
     const previousInput2 = el.input2.value;
     const previousState =
       activeToolId === tool.id && activeInstance
         ? Object.assign({}, toolStates[tool.id] || {}, activeInstance.getState())
         : Object.assign({}, toolStates[tool.id] || {});
+    const example = resolveExample(tool, Object.assign({}, previousState));
+    // example 省略 input 时不改输入框（如「获取当前时间戳」模式不需要示例输入）
+    const hasExampleInput = typeof example.input === "string";
+    const exampleInput = hasExampleInput ? example.input : previousInput;
 
-    el.input.value = exampleInput;
+    if (hasExampleInput) {
+      el.input.value = exampleInput;
+    }
     if (tool.dualInput) {
       el.input2.value = typeof example.input2 === "string" ? example.input2 : "";
     }
@@ -380,6 +423,19 @@
       button.classList.toggle("active", isActive);
       button.setAttribute("aria-selected", isActive ? "true" : "false");
     }
+
+    // 工作区顶部显示当前工具名称 + 一句话说明；标签页标题同步方便多开标签时辨认
+    if (el.workspaceTitle) {
+      el.workspaceTitle.textContent = tool.label;
+    }
+    if (el.workspaceDesc) {
+      el.workspaceDesc.textContent = tool.desc || "";
+    }
+    if (el.workspaceIcon) {
+      el.workspaceIcon.innerHTML = tool.icon || "";
+      el.workspaceIcon.hidden = !tool.icon;
+    }
+    document.title = `${tool.label} · 我的工具箱`;
 
     const dualInput = Boolean(tool.dualInput);
     el.editors.classList.toggle("diff-layout", dualInput);
@@ -613,10 +669,35 @@
     bindFileControls(el.loadFile2, el.fileInput2, el.input2, "input2");
 
     window.addEventListener("hashchange", () => {
-      const id = location.hash.replace(/^#/, "");
+      const id = resolveLegacyToolId(location.hash.replace(/^#/, ""), null);
       if (tools.some((tool) => tool.id === id)) {
         activateTool(id);
       }
+    });
+
+    // 竖向 tablist 的常规键盘操作：↑ ↓ Home End 切换工具（仅侧边栏获得焦点时生效）
+    el.toolTabs.addEventListener("keydown", (event) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+        return;
+      }
+      const buttons = Array.from(el.toolTabs.querySelectorAll(".tool-tab"));
+      const index = buttons.indexOf(document.activeElement);
+      if (index === -1) {
+        return;
+      }
+      event.preventDefault();
+      let next = index;
+      if (event.key === "ArrowDown") {
+        next = (index + 1) % buttons.length;
+      } else if (event.key === "ArrowUp") {
+        next = (index - 1 + buttons.length) % buttons.length;
+      } else if (event.key === "Home") {
+        next = 0;
+      } else {
+        next = buttons.length - 1;
+      }
+      buttons[next].focus();
+      activateTool(buttons[next].dataset.toolId);
     });
 
     // 关闭/刷新标签页或切走时把未落盘的输入立即写掉，避免 300ms 防抖丢最后一次编辑
@@ -670,6 +751,52 @@
 
   /* ---------------- 启动 ---------------- */
 
+  // 旧版「编码/时间」是一个合并工具（id: encode-time，11 个模式）：
+  // 拆成 编码转换 / 哈希摘要 / 时间戳转换 后，把旧状态按 mode 迁到对应新工具，避免用户升级后丢选项
+  function migrateLegacyEncodeTime(stateMap) {
+    const legacy = stateMap["encode-time"];
+    if (!legacy || typeof legacy !== "object") {
+      return null;
+    }
+    const mode = typeof legacy.mode === "string" ? legacy.mode : "";
+    let targetId = "codec";
+    if (["md5", "sha256", "sha512"].includes(mode)) {
+      targetId = "hash";
+    } else if (["ts-to-date", "date-to-ts"].includes(mode)) {
+      targetId = "timestamp";
+    }
+    if (!stateMap[targetId]) {
+      if (targetId === "codec") {
+        stateMap[targetId] = {
+          mode: /^(url|base64|unicode)-(encode|decode|escape|unescape)$/.test(mode) ? mode : "url-encode",
+          urlScope: legacy.urlScope === "uri" ? "uri" : "component",
+          base64UrlSafe: legacy.base64UrlSafe === true
+        };
+      } else if (targetId === "timestamp") {
+        const migrated = { mode: mode === "date-to-ts" ? "date-to-ts" : "ts-to-date" };
+        // 只迁有值的字段：undefined 会覆盖 mount 里的默认值
+        for (const key of ["timeZone", "timestampUnit", "outputUnit", "showMillis"]) {
+          if (legacy[key] !== undefined) {
+            migrated[key] = legacy[key];
+          }
+        }
+        stateMap[targetId] = migrated;
+      } else {
+        stateMap[targetId] = {};
+      }
+    }
+    delete stateMap["encode-time"];
+    return targetId;
+  }
+
+  // 旧的 #encode-time 地址 / 上次工具记录按迁移结果落到对应新工具，缺省进「编码转换」
+  function resolveLegacyToolId(id, legacyTarget) {
+    if (id === "encode-time") {
+      return legacyTarget || "codec";
+    }
+    return id;
+  }
+
   async function init() {
     bindSharedEvents();
     renderTabs();
@@ -684,14 +811,18 @@
       stored[STORAGE_TOOL_STATES] && typeof stored[STORAGE_TOOL_STATES] === "object"
         ? stored[STORAGE_TOOL_STATES]
         : {};
+    const legacyActiveTarget = migrateLegacyEncodeTime(toolStates);
 
     const pending = await consumePendingText();
     const savedInput = typeof stored[STORAGE_INPUT] === "string" ? stored[STORAGE_INPUT] : "";
     el.input.value = stripBom(pending || savedInput);
     el.input2.value = stripBom(typeof stored[STORAGE_INPUT_RIGHT] === "string" ? stored[STORAGE_INPUT_RIGHT] : "");
 
-    const hashId = location.hash.replace(/^#/, "");
-    const storedActive = typeof stored[STORAGE_ACTIVE_TOOL] === "string" ? stored[STORAGE_ACTIVE_TOOL] : "";
+    const hashId = resolveLegacyToolId(location.hash.replace(/^#/, ""), legacyActiveTarget);
+    const storedActive = resolveLegacyToolId(
+      typeof stored[STORAGE_ACTIVE_TOOL] === "string" ? stored[STORAGE_ACTIVE_TOOL] : "",
+      legacyActiveTarget
+    );
     let initialId = tools[0] && tools[0].id;
     if (tools.some((tool) => tool.id === hashId)) {
       initialId = hashId;

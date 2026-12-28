@@ -3,7 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 // 加载顺序与 app.html 保持一致：shared.js 必须最先（其它文件加载时取用其公共函数）
-for (const name of ["shared", "sql-in", "sort", "regex", "encode-time", "json", "template", "diff"]) {
+const nodeCrypto = require("node:crypto");
+for (const name of ["shared", "sql-in", "sort", "regex", "text-codec", "hash", "timestamp", "json", "template", "diff", "csv-json", "sql-format", "cron"]) {
   require(`../src/tools-core/${name}.js`);
 }
 const ToolsCore = globalThis.ToolsCore;
@@ -200,86 +201,101 @@ test("正则：非法标志被忽略，空白输入返回空", () => {
   assert.equal(ToolsCore.regexProcess("   ", { mode: "extract", pattern: "" }).output, "");
 });
 
-/* ---------------- 编码 / 时间 ---------------- */
+/* ---------------- 编码转换 ---------------- */
 
 test("URL 编码/解码：参数值与整个 URL 两种范围", () => {
-  assert.equal(ToolsCore.encodeTime("你好 a&b", { mode: "url-encode" }).output, "%E4%BD%A0%E5%A5%BD%20a%26b");
+  assert.equal(ToolsCore.textCodec("你好 a&b", { mode: "url-encode" }).output, "%E4%BD%A0%E5%A5%BD%20a%26b");
   assert.equal(
-    ToolsCore.encodeTime("https://a.com/a b?x=1", { mode: "url-encode", urlScope: "uri" }).output,
+    ToolsCore.textCodec("https://a.com/a b?x=1", { mode: "url-encode", urlScope: "uri" }).output,
     "https://a.com/a%20b?x=1"
   );
   assert.equal(
-    ToolsCore.encodeTime("  %E4%BD%A0%E5%A5%BD%20a%26b  ", { mode: "url-decode" }).output,
+    ToolsCore.textCodec("  %E4%BD%A0%E5%A5%BD%20a%26b  ", { mode: "url-decode" }).output,
     "你好 a&b"
   );
-  assert.equal(ToolsCore.encodeTime("%E4%BD", { mode: "url-decode" }).error, "INVALID_URL_ENCODING");
+  assert.equal(ToolsCore.textCodec("%E4%BD", { mode: "url-decode" }).error, "INVALID_URL_ENCODING");
 });
 
 test("Base64 编码/解码（UTF-8、URL 安全、自动补 padding）", () => {
-  assert.equal(ToolsCore.encodeTime("你好", { mode: "base64-encode" }).output, "5L2g5aW9");
-  assert.equal(ToolsCore.encodeTime("5L2g5aW9", { mode: "base64-decode" }).output, "你好");
-  assert.equal(ToolsCore.encodeTime(">>>???", { mode: "base64-encode" }).output, "Pj4+Pz8/");
+  assert.equal(ToolsCore.textCodec("你好", { mode: "base64-encode" }).output, "5L2g5aW9");
+  assert.equal(ToolsCore.textCodec("5L2g5aW9", { mode: "base64-decode" }).output, "你好");
+  assert.equal(ToolsCore.textCodec(">>>???", { mode: "base64-encode" }).output, "Pj4+Pz8/");
   assert.equal(
-    ToolsCore.encodeTime(">>>???", { mode: "base64-encode", base64UrlSafe: true }).output,
+    ToolsCore.textCodec(">>>???", { mode: "base64-encode", base64UrlSafe: true }).output,
     "Pj4-Pz8_"
   );
-  assert.equal(ToolsCore.encodeTime("Pj4-Pz8_", { mode: "base64-decode" }).output, ">>>???");
-  assert.equal(ToolsCore.encodeTime("5L2g5aW9\n", { mode: "base64-decode" }).output, "你好");
-  assert.equal(ToolsCore.encodeTime("not base64!", { mode: "base64-decode" }).error, "INVALID_BASE64");
+  assert.equal(ToolsCore.textCodec("Pj4-Pz8_", { mode: "base64-decode" }).output, ">>>???");
+  assert.equal(ToolsCore.textCodec("5L2g5aW9\n", { mode: "base64-decode" }).output, "你好");
+  assert.equal(ToolsCore.textCodec("not base64!", { mode: "base64-decode" }).error, "INVALID_BASE64");
 });
 
 test("Unicode 转义/反转义（含代理对）", () => {
-  const escaped = ToolsCore.encodeTime("中文a😀", { mode: "unicode-escape" }).output;
+  const escaped = ToolsCore.textCodec("中文a😀", { mode: "unicode-escape" }).output;
   assert.equal(escaped, "\\u4E2D\\u6587a\\uD83D\\uDE00");
-  assert.equal(ToolsCore.encodeTime(escaped, { mode: "unicode-unescape" }).output, "中文a😀");
+  assert.equal(ToolsCore.textCodec(escaped, { mode: "unicode-unescape" }).output, "中文a😀");
 });
+
+/* ---------------- 时间戳转换 ---------------- */
 
 test("时间戳转日期：秒/毫秒自动识别、时区、毫秒显示", () => {
   assert.equal(
-    ToolsCore.encodeTime("1700000000000", { mode: "ts-to-date", timeZone: "Asia/Shanghai" }).output,
+    ToolsCore.timestampTool("1700000000000", { mode: "ts-to-date", timeZone: "Asia/Shanghai" }).output,
     "2023-11-15 06:13:20"
   );
   assert.equal(
-    ToolsCore.encodeTime("1700000000", { mode: "ts-to-date", timeZone: "Asia/Shanghai" }).output,
+    ToolsCore.timestampTool("1700000000", { mode: "ts-to-date", timeZone: "Asia/Shanghai" }).output,
     "2023-11-15 06:13:20"
   );
   assert.equal(
-    ToolsCore.encodeTime("1700000000", { mode: "ts-to-date", timeZone: "Asia/Shanghai", timestampUnit: "seconds" }).output,
+    ToolsCore.timestampTool("1700000000", { mode: "ts-to-date", timeZone: "Asia/Shanghai", timestampUnit: "seconds" }).output,
     "2023-11-15 06:13:20"
   );
   assert.equal(
-    ToolsCore.encodeTime("1700000000123", { mode: "ts-to-date", timeZone: "UTC", showMillis: true }).output,
+    ToolsCore.timestampTool("1700000000123", { mode: "ts-to-date", timeZone: "UTC", showMillis: true }).output,
     "2023-11-14 22:13:20.123"
   );
   assert.equal(
-    ToolsCore.encodeTime("1700000000\n1700000001", { mode: "ts-to-date", timeZone: "UTC" }).output,
+    ToolsCore.timestampTool("1700000000\n1700000001", { mode: "ts-to-date", timeZone: "UTC" }).output,
     "2023-11-14 22:13:20\n2023-11-14 22:13:21"
   );
-  const bad = ToolsCore.encodeTime("abc", { mode: "ts-to-date", timeZone: "UTC" });
+  const bad = ToolsCore.timestampTool("abc", { mode: "ts-to-date", timeZone: "UTC" });
   assert.equal(bad.ok, false);
   assert.equal(bad.error, "INVALID_TIMESTAMP");
 });
 
 test("日期转时间戳：时区、毫秒/秒、ISO、非法日期", () => {
   assert.equal(
-    ToolsCore.encodeTime("2023-11-15 06:13:20", { mode: "date-to-ts", timeZone: "Asia/Shanghai" }).output,
+    ToolsCore.timestampTool("2023-11-15 06:13:20", { mode: "date-to-ts", timeZone: "Asia/Shanghai" }).output,
     "1700000000000"
   );
   assert.equal(
-    ToolsCore.encodeTime("2023-11-15 06:13:20", { mode: "date-to-ts", timeZone: "Asia/Shanghai", outputUnit: "seconds" }).output,
+    ToolsCore.timestampTool("2023-11-15 06:13:20", { mode: "date-to-ts", timeZone: "Asia/Shanghai", outputUnit: "seconds" }).output,
     "1700000000"
   );
   assert.equal(
-    ToolsCore.encodeTime("2023-11-15", { mode: "date-to-ts", timeZone: "Asia/Shanghai" }).output,
+    ToolsCore.timestampTool("2023-11-15", { mode: "date-to-ts", timeZone: "Asia/Shanghai" }).output,
     "1699977600000"
   );
   assert.equal(
-    ToolsCore.encodeTime("2023-11-14T22:13:20Z", { mode: "date-to-ts", timeZone: "Asia/Shanghai" }).output,
+    ToolsCore.timestampTool("2023-11-14T22:13:20Z", { mode: "date-to-ts", timeZone: "Asia/Shanghai" }).output,
     "1700000000000"
   );
-  const bad = ToolsCore.encodeTime("2026-02-31", { mode: "date-to-ts", timeZone: "Asia/Shanghai" });
+  const bad = ToolsCore.timestampTool("2026-02-31", { mode: "date-to-ts", timeZone: "Asia/Shanghai" });
   assert.equal(bad.ok, false);
   assert.equal(bad.error, "INVALID_DATE");
+});
+
+test("获取当前时间戳：输出秒/毫秒与当前时间，可注入 now 便于测试", () => {
+  const res = ToolsCore.timestampTool("", { mode: "now", timeZone: "UTC", now: 1700000000123 });
+  assert.equal(res.ok, true);
+  assert.equal(
+    res.output,
+    "当前时间（UTC）  2023-11-14 22:13:20\n时间戳（秒）  1700000000\n时间戳（毫秒）  1700000000123"
+  );
+  assert.deepEqual(res.now, { millis: 1700000000123, seconds: 1700000000 });
+  // 不传 now 时读取系统当前时间
+  const live = ToolsCore.timestampTool("", { mode: "now" });
+  assert.ok(Math.abs(live.now.millis - Date.now()) < 5000);
 });
 
 /* ---------------- JSON 工具 ---------------- */
@@ -746,4 +762,320 @@ test("INSERT 模板：只有表头返回 0 行，空输入返回空", () => {
   assert.equal(headerOnly.rows, 0);
   assert.equal(headerOnly.output, "");
   assert.equal(ToolsCore.renderInsertTemplate("  ", { template }).output, "");
+});
+
+/* ---------------- 哈希摘要：MD5 / SHA-256 / SHA-512 ---------------- */
+
+test("哈希摘要：一次输出三种摘要，带标签逐行对齐", () => {
+  const res = ToolsCore.hashText("hello");
+  assert.equal(res.ok, true);
+  assert.equal(
+    res.output,
+    "MD5     5d41402abc4b2a76b9719d911017c592\n" +
+      "SHA-256 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824\n" +
+      "SHA-512 9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca72323c3d99ba5c11d7c7acc6e14b8c5da0c4663475c2e5c3adef46f73bcdec043"
+  );
+  assert.equal(res.hashes.md5, "5d41402abc4b2a76b9719d911017c592");
+});
+
+test("MD5 / SHA-256 / SHA-512：标准向量", () => {
+  const empty = ToolsCore.hashText("").hashes;
+  assert.equal(empty.md5, "d41d8cd98f00b204e9800998ecf8427e");
+  assert.equal(
+    empty.sha256,
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  );
+  assert.equal(
+    empty.sha512,
+    "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+  );
+  const abc = ToolsCore.hashText("abc").hashes;
+  assert.equal(abc.md5, "900150983cd24fb0d6963f7d28e17f72");
+  assert.equal(abc.sha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  assert.equal(
+    abc.sha512,
+    "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+  );
+});
+
+test("MD5 / SHA-256 / SHA-512：中文、emoji、多行与补齐边界长度都和 Node crypto 一致", () => {
+  const samples = [
+    "你好",
+    "你好 a\n",
+    "😀 emoji",
+    " ",
+    "x".repeat(55),
+    "x".repeat(56),
+    "x".repeat(57),
+    "y".repeat(63),
+    "y".repeat(64),
+    "y".repeat(65),
+    "w".repeat(111),
+    "w".repeat(112),
+    "w".repeat(113),
+    "v".repeat(127),
+    "v".repeat(128),
+    "v".repeat(129),
+    "z".repeat(1000)
+  ];
+  for (const text of samples) {
+    const res = ToolsCore.hashText(text).hashes;
+    assert.equal(
+      res.md5,
+      nodeCrypto.createHash("md5").update(text, "utf8").digest("hex"),
+      `md5 不一致：${text.slice(0, 10)}`
+    );
+    assert.equal(
+      res.sha256,
+      nodeCrypto.createHash("sha256").update(text, "utf8").digest("hex"),
+      `sha256 不一致：${text.slice(0, 10)}`
+    );
+    assert.equal(
+      res.sha512,
+      nodeCrypto.createHash("sha512").update(text, "utf8").digest("hex"),
+      `sha512 不一致：${text.slice(0, 10)}`
+    );
+  }
+});
+
+/* ---------------- SQL 美化 ---------------- */
+
+test("SQL 美化：基本 SELECT 子句换行、列表缩进、AND/OR 换行", () => {
+  const res = ToolsCore.sqlFormat(
+    "select a.id,a.name from t_user a where a.status='PAID' and a.age>18 or a.vip=1 order by a.id desc limit 10;"
+  );
+  assert.equal(res.ok, true);
+  assert.equal(
+    res.output,
+    [
+      "SELECT",
+      "  a.id,",
+      "  a.name",
+      "FROM t_user a",
+      "WHERE a.status = 'PAID'",
+      "  AND a.age > 18",
+      "  OR a.vip = 1",
+      "ORDER BY",
+      "  a.id DESC",
+      "LIMIT 10;"
+    ].join("\n")
+  );
+});
+
+test("SQL 美化：JOIN、GROUP BY、BETWEEN 的 AND 不拆行", () => {
+  const res = ToolsCore.sqlFormat(
+    "select a.id, count(*) from t_order a left join t_user b on a.uid=b.id and b.deleted=0 where a.amount between 10 and 500 group by a.id"
+  );
+  assert.equal(
+    res.output,
+    [
+      "SELECT",
+      "  a.id,",
+      "  COUNT(*)",
+      "FROM t_order a",
+      "LEFT JOIN t_user b ON a.uid = b.id",
+      "  AND b.deleted = 0",
+      "WHERE a.amount BETWEEN 10 AND 500",
+      "GROUP BY",
+      "  a.id"
+    ].join("\n")
+  );
+});
+
+test("SQL 美化：INSERT VALUES、UPDATE SET、多条语句空行分隔", () => {
+  const insert = ToolsCore.sqlFormat(
+    "insert into t_order (order_no,amount,status) values ('A001',100,'PAID'),('A002',200,'REFUND');"
+  );
+  assert.equal(
+    insert.output,
+    [
+      "INSERT INTO t_order (order_no, amount, status)",
+      "VALUES",
+      "  ('A001', 100, 'PAID'),",
+      "  ('A002', 200, 'REFUND');"
+    ].join("\n")
+  );
+
+  const multi = ToolsCore.sqlFormat("update t_user set name='x',age=20 where id=1;delete from t_user where id=2;");
+  assert.equal(
+    multi.output,
+    [
+      "UPDATE t_user",
+      "SET",
+      "  name = 'x',",
+      "  age = 20",
+      "WHERE id = 1;",
+      "",
+      "DELETE FROM t_user",
+      "WHERE id = 2;"
+    ].join("\n")
+  );
+});
+
+test("SQL 美化：子查询递归缩进，IN 列表保持一行", () => {
+  const res = ToolsCore.sqlFormat(
+    "select a.id from (select id from t_user where status=1) a where a.id in (1,2,3);"
+  );
+  assert.equal(
+    res.output,
+    [
+      "SELECT",
+      "  a.id",
+      "FROM (",
+      "  SELECT",
+      "    id",
+      "  FROM t_user",
+      "  WHERE status = 1",
+      ") a",
+      "WHERE a.id IN (1, 2, 3);"
+    ].join("\n")
+  );
+});
+
+test("SQL 美化：缩进与关键字大小写选项，字符串/引号标识符/注释原样保留", () => {
+  const lower = ToolsCore.sqlFormat("SELECT a, b FROM t WHERE x = 1", { indent: "4", keywordCase: "lower" });
+  assert.equal(lower.output, "select\n    a,\n    b\nfrom t\nwhere x = 1");
+  const keep = ToolsCore.sqlFormat("Select a From t", { keywordCase: "keep" });
+  assert.equal(keep.output, "Select\n  a\nFrom t");
+  const tab = ToolsCore.sqlFormat("select a, b from t", { indent: "tab" });
+  assert.equal(tab.output, "SELECT\n\ta,\n\tb\nFROM t");
+
+  const raw = ToolsCore.sqlFormat("select '--not comment' as \"x,y\", `order` from t -- note\nwhere t.order_id = -1;");
+  assert.equal(
+    raw.output,
+    [
+      "SELECT",
+      "  '--not comment' AS \"x,y\",",
+      "  `order`",
+      "FROM t -- note",
+      "WHERE t.order_id = -1;"
+    ].join("\n")
+  );
+  assert.equal(ToolsCore.sqlFormat("   ").output, "");
+});
+
+/* ---------------- CSV ↔ JSON ---------------- */
+
+test("CSV → JSON：首行表头转对象数组，支持引号包裹的逗号", () => {
+  const res = ToolsCore.csvJsonTool('id,name\n1,alice\n2,"hello, world"', { mode: "csv-to-json" });
+  assert.equal(res.ok, true);
+  assert.equal(res.rows, 2);
+  assert.deepEqual(JSON.parse(res.output), [
+    { id: "1", name: "alice" },
+    { id: "2", name: "hello, world" }
+  ]);
+});
+
+test("CSV → JSON：Tab 自动识别、无表头输出二维数组、跳过全空行", () => {
+  const tab = ToolsCore.csvJsonTool("id\tname\n1\talice\n\n", { mode: "csv-to-json" });
+  assert.deepEqual(JSON.parse(tab.output), [{ id: "1", name: "alice" }]);
+  const noHeader = ToolsCore.csvJsonTool("1,alice\n2,bob", { mode: "csv-to-json", hasHeader: false });
+  assert.deepEqual(JSON.parse(noHeader.output), [["1", "alice"], ["2", "bob"]]);
+});
+
+test("CSV → JSON：自动识别类型时保留前导 0 与长数字", () => {
+  const res = ToolsCore.csvJsonTool("id,amount,flag,zip\n00123,12.5,true,012", {
+    mode: "csv-to-json",
+    parseTypes: true
+  });
+  assert.deepEqual(JSON.parse(res.output), [{ id: "00123", amount: 12.5, flag: true, zip: "012" }]);
+  const longId = ToolsCore.csvJsonTool("id\n12345678901234567890", { mode: "csv-to-json", parseTypes: true });
+  assert.deepEqual(JSON.parse(longId.output), [{ id: "12345678901234567890" }]);
+});
+
+test("CSV → JSON：表头去重/空表头补名，列数多于表头报错带行号", () => {
+  const dup = ToolsCore.csvJsonTool("a,a,\n1,2,3", { mode: "csv-to-json" });
+  assert.deepEqual(JSON.parse(dup.output), [{ a: "1", a_2: "2", 列3: "3" }]);
+  const res = ToolsCore.csvJsonTool("a,b\n1,2\n1,2,3", { mode: "csv-to-json" });
+  assert.equal(res.ok, false);
+  assert.equal(res.error, "COLUMN_MISMATCH");
+  assert.equal(res.line, 3);
+  assert.ok(res.message.includes("第 3 行"));
+});
+
+test("JSON → CSV：字段并集、缺失补空、引号/换行转义、嵌套对象转 JSON 字符串", () => {
+  const input = JSON.stringify([
+    { id: 1, name: "alice", note: 'a,"b"' },
+    { id: 2, name: "bob", extra: { x: 1 }, note: "line1\nline2" }
+  ]);
+  const res = ToolsCore.csvJsonTool(input, { mode: "json-to-csv" });
+  assert.equal(res.ok, true);
+  assert.equal(res.rows, 2);
+  assert.equal(
+    res.output,
+    'id,name,note,extra\n1,alice,"a,""b""",\n2,bob,"line1\nline2","{""x"":1}"'
+  );
+});
+
+test("JSON → CSV：可关闭表头、自定义分隔符；非数组/非对象数组/非法 JSON 报错", () => {
+  const res = ToolsCore.csvJsonTool('[{"a":1,"b":2}]', {
+    mode: "json-to-csv",
+    showHeader: false,
+    delimiter: "\\t"
+  });
+  assert.equal(res.output, "1\t2");
+  assert.equal(ToolsCore.csvJsonTool('{"a":1}', { mode: "json-to-csv" }).error, "NOT_ARRAY");
+  assert.equal(ToolsCore.csvJsonTool("[1,2]", { mode: "json-to-csv" }).error, "NOT_OBJECT_ARRAY");
+  assert.equal(ToolsCore.csvJsonTool("{bad", { mode: "json-to-csv" }).error, "INVALID_JSON");
+});
+
+/* ---------------- Cron 表达式解析 ---------------- */
+
+test("Cron：6 段（带秒）解析与接下来触发时间", () => {
+  const now = Date.UTC(2026, 0, 1, 0, 0, 0);
+  const res = ToolsCore.cronTool("0 0/5 * * * ?", { count: 3, timeZone: "UTC", now });
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.next, [
+    Date.UTC(2026, 0, 1, 0, 5, 0),
+    Date.UTC(2026, 0, 1, 0, 10, 0),
+    Date.UTC(2026, 0, 1, 0, 15, 0)
+  ]);
+  assert.ok(res.output.includes("2026-01-01 00:05:00"));
+});
+
+test("Cron：5 段（Linux）秒固定 0，支持 */n", () => {
+  const now = Date.UTC(2026, 0, 1, 0, 0, 0);
+  const res = ToolsCore.cronTool("*/15 * * * *", { count: 2, timeZone: "UTC", now });
+  assert.deepEqual(res.next, [Date.UTC(2026, 0, 1, 0, 15, 0), Date.UTC(2026, 0, 1, 0, 30, 0)]);
+});
+
+test("Cron：每天 12 点 / 每周一 12 点（周缩写）", () => {
+  const now = Date.UTC(2026, 0, 1, 0, 0, 0); // 2026-01-01 是周四
+  const daily = ToolsCore.cronTool("0 0 12 * * ?", { count: 1, timeZone: "UTC", now });
+  assert.equal(daily.next[0], Date.UTC(2026, 0, 1, 12, 0, 0));
+  const monday = ToolsCore.cronTool("0 0 12 ? * MON", { count: 1, timeZone: "UTC", now });
+  assert.equal(monday.next[0], Date.UTC(2026, 0, 5, 12, 0, 0));
+});
+
+test("Cron：月份英文缩写 + 范围；严格晚于当前时刻", () => {
+  const now = Date.UTC(2026, 0, 1, 0, 0, 0);
+  const res = ToolsCore.cronTool("0 0 0 1 JAN-MAR *", { count: 2, timeZone: "UTC", now });
+  assert.equal(res.next[0], Date.UTC(2026, 1, 1, 0, 0, 0));
+  assert.equal(res.next[1], Date.UTC(2026, 2, 1, 0, 0, 0));
+});
+
+test("Cron：时区换算（Asia/Shanghai）", () => {
+  const now = Date.UTC(2026, 0, 1, 0, 0, 0); // 上海 08:00
+  const res = ToolsCore.cronTool("0 0 9 * * ?", { count: 1, timeZone: "Asia/Shanghai", now });
+  assert.equal(res.next[0], Date.UTC(2026, 0, 1, 1, 0, 0)); // 上海 09:00 = UTC 01:00
+  assert.ok(res.output.includes("2026-01-01 09:00:00"));
+});
+
+test("Cron：日与周同时受限取「或」；周 7 等同周日", () => {
+  const now = Date.UTC(2026, 0, 1, 0, 0, 0); // 周四
+  const res = ToolsCore.cronTool("0 0 0 13 * 1", { count: 2, timeZone: "UTC", now });
+  assert.equal(res.next[0], Date.UTC(2026, 0, 5, 0, 0, 0)); // 周一
+  assert.equal(res.next[1], Date.UTC(2026, 0, 12, 0, 0, 0)); // 周一
+  const sunday = ToolsCore.cronTool("0 0 0 * * 7", { count: 1, timeZone: "UTC", now });
+  assert.equal(sunday.next[0], Date.UTC(2026, 0, 4, 0, 0, 0));
+});
+
+test("Cron：非法表达式给出清晰错误，不可能的日期返回 NO_MATCH", () => {
+  const hourOut = ToolsCore.cronTool("0 0 25 * * ?", { timeZone: "UTC" });
+  assert.equal(hourOut.ok, false);
+  assert.equal(hourOut.error, "INVALID_CRON");
+  assert.ok(hourOut.message.includes("第 3 段（时）"));
+  assert.equal(ToolsCore.cronTool("61 * * * *", { timeZone: "UTC" }).error, "INVALID_CRON");
+  assert.equal(ToolsCore.cronTool("* * *", { timeZone: "UTC" }).error, "INVALID_CRON");
+  assert.equal(ToolsCore.cronTool("0 0 0 31 2 *", { timeZone: "UTC", now: 0 }).error, "NO_MATCH");
 });

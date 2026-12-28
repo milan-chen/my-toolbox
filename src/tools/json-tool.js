@@ -53,6 +53,21 @@
     }
   };
 
+  // 每个操作模式各配一份示例：填示例时按当前模式取对应输入
+  const EXAMPLES = {
+    format: { input: '{"b":1,"a":[1,2],"data":{"items":[{"id":1},{"id":2}],"id":3}}' },
+    minify: { input: '{\n  "name": "wol",\n  "tags": ["a", "b"]\n}' },
+    validate: { input: '{"name":"wol","tags":["a","b"]}' },
+    "jsonl-to-array": { input: '{"id":1,"name":"a"}\n{"id":2,"name":"b"}' },
+    "array-to-jsonl": { input: '[{"id":1,"name":"a"},{"id":2,"name":"b"}]' },
+    escape: { input: 'a"b\n新的一行' },
+    unescape: { input: '"a\\"b\\n新的一行"' },
+    "extract-key": {
+      input: '{"data":{"items":[{"id":1,"name":"a"},{"id":2,"name":"b"}],"id":3}}',
+      state: { key: "id" }
+    }
+  };
+
   const CONTROLS_HTML = `
     <div class="toolbar">
       <label class="field-label" for="jsonMode">操作</label>
@@ -102,11 +117,18 @@
   Toolbox.tools.push({
     id: "json",
     label: "JSON",
+    group: "数据格式",
+    desc: "格式化、JSONL 互转与提取 key",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4c-2 0-3 1-3 3v2c0 1.5-.7 2.4-2 3 1.3.6 2 1.5 2 3v2c0 2 1 3 3 3"/><path d="M15 4c2 0 3 1 3 3v2c0 1.5.7 2.4 2 3-1.3.6-2 1.5-2 3v2c0 2-1 3-3 3"/></svg>',
     defaultState: DEFAULT_STATE,
     exportFile: { ext: "json" },
-    example: {
-      state: { mode: "format", indent: "2", sortKeys: false },
-      input: '{"b":1,"a":[1,2],"data":{"items":[{"id":1},{"id":2}],"id":3}}'
+    example(state) {
+      const mode = state && EXAMPLES[state.mode] ? state.mode : "format";
+      const entry = EXAMPLES[mode];
+      return {
+        state: Object.assign({ mode }, entry.state || {}),
+        input: entry.input
+      };
     },
     placeholders: PLACEHOLDERS.format,
     mount(container, shell, initialState) {

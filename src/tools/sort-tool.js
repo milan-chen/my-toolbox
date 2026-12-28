@@ -45,6 +45,9 @@
   Toolbox.tools.push({
     id: "sort-dedupe",
     label: "排序去重",
+    group: "文本处理",
+    desc: "多行文本排序、去重与清洗",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V5M4 8l3-3 3 3"/><path d="M17 4v15M14 16l3 3 3-3"/></svg>',
     defaultState: DEFAULT_STATE,
     example: {
       state: { sortMode: "asc", dedupe: true, trimLines: true, removeEmptyLines: true },

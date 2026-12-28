@@ -50,6 +50,10 @@
   Toolbox.tools.push({
     id: "split",
     label: "分隔符",
+    group: "文本处理",
+    desc: "自定义分隔符与换行互转",
+    // icon 是侧边栏导航用的内联 SVG（写死在源码里，非用户输入）
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16" stroke-dasharray="2 3"/><path d="M5 8h4M5 12h4M5 16h4"/><path d="M15 8h4M15 12h4M15 16h4"/></svg>',
     defaultState: DEFAULT_STATE,
     exportFile: { crlf: true },
     example: {

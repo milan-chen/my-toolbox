@@ -668,6 +668,9 @@
   }
 
   ToolsCore.parseDelimitedRows = parseDelimitedRows;
+  // 供 csv-json.js 复用同一套分隔符识别 / 行解析
+  ToolsCore.parseRowsForDelimiter = parseRowsForDelimiter;
+  ToolsCore.detectTemplateDelimiter = detectTemplateDelimiter;
   ToolsCore.renderTemplate = renderTemplate;
   ToolsCore.renderInsert = renderInsert;
   ToolsCore.renderInsertTemplate = renderInsertTemplate;
