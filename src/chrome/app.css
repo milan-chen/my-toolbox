@@ -1,51 +1,71 @@
 /* 我的工具箱 · Chrome 扩展界面样式（点击扩展图标后在新标签页打开） */
 :root {
   color-scheme: light dark;
-  --bg: #f3f6fb;
+  --bg: #eef1f6;
   --panel: #ffffff;
-  --panel-soft: #f8fafc;
-  --border: #dbe2ee;
-  --text: #172033;
-  --muted: #667085;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.1);
-  --warn: #dc2626;
-  --warn-soft: rgba(220, 38, 38, 0.1);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --focus: 0 0 0 2px rgba(37, 99, 235, 0.28);
+  --panel-soft: #f7f8fb;
+  /* 输入框比面板再暗一档：用凹陷感区分「输入井 / 输出卡」 */
+  --well: #fbfcfe;
+  --border: #e2e7f0;
+  --border-strong: #cfd6e4;
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #2f54eb;
+  --accent-hover: #2443c9;
+  --accent-soft: rgba(47, 84, 235, 0.09);
+  --warn: #d92d20;
+  --warn-soft: rgba(217, 45, 32, 0.09);
+  /* 主按钮的墨色：整页唯一的实心深色块，视觉重心落在「复制」上 */
+  --ink: #111827;
+  --ink-hover: #1f2937;
+  --ink-text: #ffffff;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 28px -14px rgba(15, 23, 42, 0.14);
+  --focus: 0 0 0 2px rgba(47, 84, 235, 0.25);
+  /* 工作区点阵底纹的颜色 */
+  --dot: rgba(15, 23, 42, 0.075);
+  /* 侧边栏分组色：文本处理 / 数据格式 / 开发辅助 */
+  --g1: #2f54eb;
+  --g2: #0e9f6e;
+  --g3: #d97706;
   /* 侧边栏固定深色墨蓝：浅色模式下也能一眼区分「导航 / 工作区」 */
-  --sidebar-bg: #111827;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-text: #a9b4c8;
-  --sidebar-muted: #6f7c93;
-  --sidebar-hover: rgba(255, 255, 255, 0.055);
-  --sidebar-active: rgba(255, 255, 255, 0.1);
-  --sidebar-active-icon: #8ab4ff;
+  --sidebar-bg: #0d1117;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
+  --sidebar-text: #98a5bb;
+  --sidebar-muted: #566379;
+  --sidebar-hover: rgba(255, 255, 255, 0.05);
+  --sidebar-active: rgba(255, 255, 255, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1522;
-    --panel: #151d2e;
-    --panel-soft: #1a2438;
-    --border: #2a3650;
-    --text: #e6ecf7;
-    --muted: #94a3b8;
-    --accent: #4f8df9;
-    --accent-hover: #6aa1ff;
-    --accent-soft: rgba(79, 141, 249, 0.16);
+    --bg: #0b0f17;
+    --panel: #121a2a;
+    --panel-soft: #172033;
+    --well: #0e1420;
+    --border: #23304a;
+    --border-strong: #33435f;
+    --text: #e8edf6;
+    --muted: #8fa0ba;
+    --accent: #6b8cff;
+    --accent-hover: #87a1ff;
+    --accent-soft: rgba(107, 140, 255, 0.14);
     --warn: #f87171;
-    --warn-soft: rgba(248, 113, 113, 0.14);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --focus: 0 0 0 2px rgba(79, 141, 249, 0.4);
-    --sidebar-bg: #080c14;
-    --sidebar-border: rgba(255, 255, 255, 0.07);
-    --sidebar-text: #93a0b6;
-    --sidebar-muted: #5f6d86;
-    --sidebar-hover: rgba(255, 255, 255, 0.05);
-    --sidebar-active: rgba(255, 255, 255, 0.09);
-    --sidebar-active-icon: #8ab4ff;
+    --warn-soft: rgba(248, 113, 113, 0.13);
+    --ink: #e8edf6;
+    --ink-hover: #ffffff;
+    --ink-text: #0b0f17;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px -14px rgba(0, 0, 0, 0.55);
+    --focus: 0 0 0 2px rgba(107, 140, 255, 0.4);
+    --dot: rgba(255, 255, 255, 0.055);
+    --g1: #6b8cff;
+    --g2: #34d399;
+    --g3: #fbbf24;
+    --sidebar-bg: #070a10;
+    --sidebar-border: rgba(255, 255, 255, 0.06);
+    --sidebar-text: #8e9bb2;
+    --sidebar-muted: #4f5c73;
+    --sidebar-hover: rgba(255, 255, 255, 0.045);
+    --sidebar-active: rgba(255, 255, 255, 0.075);
   }
 }
 
@@ -135,9 +155,35 @@ body {
 }
 
 .nav-group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 12px 10px 5px;
   font-size: 11px;
   color: var(--sidebar-muted);
+}
+
+/* 分组小色点：侧栏里唯一的彩色元素，帮助按颜色快速定位分组 */
+.nav-group-label::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--g, var(--sidebar-muted));
+  opacity: 0.9;
+}
+
+/* 分组顺序由 app.js 的 GROUP_ORDER 固定，nth-child 与之一一对应 */
+.nav-group:nth-child(1) {
+  --g: var(--g1);
+}
+
+.nav-group:nth-child(2) {
+  --g: var(--g2);
+}
+
+.nav-group:nth-child(3) {
+  --g: var(--g3);
 }
 
 .tool-tab {
@@ -148,7 +194,7 @@ body {
   height: 34px;
   padding: 0 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: var(--sidebar-text);
   font: inherit;
@@ -177,64 +223,22 @@ body {
   color: #e8eef8;
 }
 
-/* 选中态用柔和底色 + 图标染成亮蓝：深色侧栏里比整块蓝底更克制 */
+/* 选中态：左侧 2px 分组色竖条 + 图标染成同色，比整块蓝底更克制 */
 .tool-tab.active {
   background: var(--sidebar-active);
   color: #ffffff;
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow: inset 2px 0 0 var(--g, #8ab4ff);
 }
 
 .tool-tab.active svg {
-  color: var(--sidebar-active-icon);
+  color: var(--g, #8ab4ff);
   opacity: 1;
 }
 
 .tool-tab:focus-visible {
   outline: none;
   box-shadow: var(--focus);
-}
-
-.sidebar-foot {
-  flex: none;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin: 8px 10px 12px;
-  padding: 10px 11px;
-  border: 1px solid var(--sidebar-border);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.local-dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin-top: 4px;
-  border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
-}
-
-.sidebar-foot-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.sidebar-foot-text strong {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #dbe4f0;
-}
-
-.sidebar-foot-text em {
-  font-style: normal;
-  font-size: 10.5px;
-  color: var(--sidebar-muted);
 }
 
 /* ---------- 右侧工作区 ---------- */
@@ -244,14 +248,18 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* 点阵画布：给「工作台」一点工程图纸的气质 */
+  background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-position: 9px 9px;
 }
 
 .workspace-head {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px 12px;
+  gap: 11px;
+  padding: 14px 18px 10px;
   min-width: 0;
 }
 
@@ -259,16 +267,16 @@ body {
   flex: none;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 9px;
   background: var(--accent-soft);
   color: var(--accent);
 }
 
 .workspace-icon svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
 .workspace-title {
@@ -277,10 +285,10 @@ body {
 
 .workspace-title h2 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 700;
   line-height: 1.25;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
 }
 
 .workspace-title p {
@@ -300,7 +308,7 @@ main {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 0 16px 16px;
+  padding: 0 18px 12px;
 }
 
 .tool-controls {
@@ -318,15 +326,17 @@ main {
   gap: 6px 8px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px 8px;
-  box-shadow: var(--shadow);
+  border-radius: 9px;
+  padding: 6px 9px;
 }
 
+/* 第二行动作条（「对结果：…」）：不套卡片，直接浮在画布上，减少卡片堆叠感 */
 .toolbar.tool-actions {
-  padding: 4px 8px;
-  min-height: 34px;
+  padding: 0 2px;
+  min-height: 30px;
   justify-content: flex-end;
+  background: transparent;
+  border: none;
 }
 
 .spacer {
@@ -371,7 +381,7 @@ main {
   height: 26px;
   padding: 0 6px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--panel-soft);
   color: var(--text);
   font: inherit;
@@ -397,7 +407,7 @@ main {
   height: 26px;
   padding: 0 7px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--panel-soft);
   color: var(--text);
   font: 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -426,7 +436,7 @@ main {
   height: 26px;
   padding: 0 7px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--panel-soft);
   color: var(--text);
   font: 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -451,7 +461,7 @@ main {
   height: 24px;
   padding: 0 5px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--panel-soft);
   color: var(--muted);
   font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -476,7 +486,7 @@ main {
   height: 28px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--panel);
   color: var(--text);
   font: inherit;
@@ -505,19 +515,20 @@ main {
   height: 24px;
   padding: 0 8px;
   font-size: 12px;
-  border-radius: 6px;
+  border-radius: 5px;
 }
 
+/* 主按钮用墨色而不是蓝色：整页唯一的实心深色块，视觉重心明确 */
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ink-text);
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: #ffffff;
+  background: var(--ink-hover);
+  border-color: var(--ink-hover);
+  color: var(--ink-text);
 }
 
 .btn-ghost {
@@ -557,7 +568,7 @@ main {
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: 10px;
+  gap: 12px;
 }
 
 .pane {
@@ -569,8 +580,23 @@ main {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
-  box-shadow: var(--shadow);
   overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+/* 输入=凹陷（井），输出=浮起（卡）：用深浅关系编码「输入 → 输出」 */
+.pane-input,
+.pane-second {
+  background: var(--well);
+}
+
+.pane-output {
+  box-shadow: var(--shadow);
+}
+
+.pane:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus);
 }
 
 .pane-head {
@@ -578,15 +604,35 @@ main {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 8px 5px 11px;
+  padding: 5px 8px 5px 12px;
   border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+
+.pane-output .pane-head {
   background: var(--panel-soft);
 }
 
 .pane-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
+}
+
+/* 标题前的小方块：输入灰、输出蓝，快速区分两侧角色 */
+.pane-title::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.pane-output .pane-title::before {
+  background: var(--accent);
 }
 
 .stat {
@@ -594,6 +640,7 @@ main {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .pane textarea {
@@ -601,13 +648,13 @@ main {
   width: 100%;
   min-height: 0;
   margin: 0;
-  padding: 10px 12px;
+  padding: 11px 14px;
   border: none;
   outline: none;
   resize: none;
-  background: var(--panel);
+  background: transparent;
   color: var(--text);
-  font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   tab-size: 4;
   white-space: pre;
   overflow: auto;
@@ -615,7 +662,7 @@ main {
 
 .pane textarea::placeholder {
   color: var(--muted);
-  opacity: 0.65;
+  opacity: 0.6;
 }
 
 .pane textarea.drag-over {
@@ -640,7 +687,7 @@ main {
   min-height: 0;
   overflow: auto;
   background: var(--panel);
-  font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .diff-summary {
@@ -733,7 +780,7 @@ main {
   max-height: 200px;
   padding: 7px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 7px;
   outline: none;
   resize: vertical;
   background: var(--panel-soft);
@@ -763,7 +810,7 @@ main {
   transform: translate(-50%, 8px);
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(15, 23, 42, 0.9);
   color: #ffffff;
   font-size: 12.5px;
   opacity: 0;
@@ -847,6 +894,51 @@ main {
   margin-left: auto;
 }
 
+/* ---------- 底部状态栏（替代原侧栏底部卡片） ---------- */
+.statusbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 28px;
+  padding: 0 18px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.local-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+}
+
+.sb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusbar kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--panel-soft);
+  color: var(--muted);
+  font: 10.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 /* ---------- 窄屏：侧边栏折叠成图标栏（悬停 title 仍能看到工具名） ---------- */
 @media (max-width: 960px) {
   .sidebar {
@@ -894,18 +986,8 @@ main {
     display: none;
   }
 
-  .sidebar-foot {
-    margin: 8px 10px 12px;
-    padding: 10px 0;
-    justify-content: center;
-  }
-
-  .sidebar-foot-text {
-    display: none;
-  }
-
-  .local-dot {
-    margin-top: 0;
+  .statusbar {
+    padding: 0 12px;
   }
 }
 

@@ -44,6 +44,8 @@
     inputStat: $("inputStat"),
     input2Stat: $("input2Stat"),
     outputStat: $("outputStat"),
+    sbStat: $("sbStat"),
+    sbKey: $("sbKey"),
     workspaceIcon: $("workspaceIcon"),
     workspaceTitle: $("workspaceTitle"),
     workspaceDesc: $("workspaceDesc"),
@@ -129,6 +131,8 @@
     el.inputStat.textContent = formatStats(el.input.value);
     el.input2Stat.textContent = el.input2Pane.hidden ? "" : formatStats(el.input2.value);
     el.outputStat.textContent = formatStats(el.output.value);
+    // 状态栏同步输入统计；空输入时不显示，避免一行无信息量的 0
+    el.sbStat.textContent = formatStats(el.input.value);
   }
 
   let computeSeq = 0;
@@ -608,6 +612,10 @@
   }
 
   function bindSharedEvents() {
+    // 状态栏快捷键提示按平台显示：非 macOS 用 Ctrl K
+    if (el.sbKey && !/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "")) {
+      el.sbKey.textContent = "Ctrl K";
+    }
     bindTextareaInput(el.input);
     bindTextareaInput(el.input2);
 
@@ -677,6 +685,11 @@
 
     // 竖向 tablist 的常规键盘操作：↑ ↓ Home End 切换工具（仅侧边栏获得焦点时生效）
     el.toolTabs.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        // 结束键盘切换，把焦点还给输入框继续干活
+        el.input.focus();
+        return;
+      }
       if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
         return;
       }
@@ -698,6 +711,28 @@
       }
       buttons[next].focus();
       activateTool(buttons[next].dataset.toolId);
+    });
+
+    // ⌘K / Ctrl+K：把焦点送到侧边栏当前工具，随后可用 ↑ ↓ Home End 切换
+    let kbdHintShown = false;
+    document.addEventListener("keydown", (event) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) {
+        return;
+      }
+      if (String(event.key).toLowerCase() !== "k") {
+        return;
+      }
+      event.preventDefault();
+      const target =
+        el.toolTabs.querySelector(".tool-tab.active") || el.toolTabs.querySelector(".tool-tab");
+      if (!target) {
+        return;
+      }
+      target.focus();
+      if (!kbdHintShown) {
+        kbdHintShown = true;
+        toast("↑ ↓ 选择工具，Esc 返回输入");
+      }
     });
 
     // 关闭/刷新标签页或切走时把未落盘的输入立即写掉，避免 300ms 防抖丢最后一次编辑

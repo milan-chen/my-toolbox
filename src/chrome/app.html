@@ -15,13 +15,6 @@
       </div>
     </div>
     <nav id="toolTabs" class="tool-nav" role="tablist" aria-label="工具切换" aria-orientation="vertical"></nav>
-    <div class="sidebar-foot" title="所有转换都在本机浏览器里完成">
-      <span class="local-dot" aria-hidden="true"></span>
-      <span class="sidebar-foot-text">
-        <strong>全部在本机处理</strong>
-        <em>数据不上传，无网络请求</em>
-      </span>
-    </div>
   </aside>
 
   <div class="workspace">
@@ -73,6 +66,13 @@
         </div>
       </section>
     </main>
+
+    <footer class="statusbar" aria-label="状态栏">
+      <span class="sb-item" title="所有转换都在本机浏览器里完成"><span class="local-dot" aria-hidden="true"></span>本地处理 · 无网络请求</span>
+      <span class="spacer"></span>
+      <span class="sb-item sb-mono" id="sbStat"></span>
+      <span class="sb-item"><kbd id="sbKey">⌘K</kbd> 切换工具</span>
+    </footer>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
