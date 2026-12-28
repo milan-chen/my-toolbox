@@ -298,6 +298,131 @@ test("获取当前时间戳：输出秒/毫秒与当前时间，可注入 now �
   assert.ok(Math.abs(live.now.millis - Date.now()) < 5000);
 });
 
+test("时间差：两行时间（时间戳/日期混用）输出差值、毫秒、秒", () => {
+  const res = ToolsCore.timestampTool("1700000000000\n1700000005000", {
+    mode: "duration",
+    timeZone: "Asia/Shanghai"
+  });
+  assert.equal(res.ok, true);
+  assert.equal(
+    res.output,
+    "时间 A  2023-11-15 06:13:20\n时间 B  2023-11-15 06:13:25\n差值  5 秒\n差值（毫秒）  5000\n差值（秒）  5"
+  );
+  // 第一行时间戳、第二行日期（按所选时区解释）混用
+  const mixed = ToolsCore.timestampTool("2023-11-15 06:13:20\n2023-11-17 09:17:25", {
+    mode: "duration",
+    timeZone: "Asia/Shanghai"
+  });
+  assert.equal(
+    mixed.output,
+    "时间 A  2023-11-15 06:13:20\n时间 B  2023-11-17 09:17:25\n差值  2 天 3 小时 4 分 5 秒\n差值（毫秒）  183845000\n差值（秒）  183845"
+  );
+  // 亚秒差值：秒带小数，毫秒原样
+  const sub = ToolsCore.timestampTool("1700000000000\n1700000000123", { mode: "duration", timeZone: "UTC" });
+  assert.equal(sub.output.split("\n")[2], "差值  123 毫秒");
+  assert.equal(sub.output.split("\n")[3], "差值（毫秒）  123");
+  assert.equal(sub.output.split("\n")[4], "差值（秒）  0.123");
+  // 反向（B 早于 A）：差值与总秒/毫秒均为负
+  const negative = ToolsCore.timestampTool("1700000005000\n1700000000000", { mode: "duration", timeZone: "UTC" });
+  assert.equal(negative.output.split("\n")[2], "差值  -5 秒");
+  assert.equal(negative.output.split("\n")[3], "差值（毫秒）  -5000");
+  assert.equal(negative.output.split("\n")[4], "差值（秒）  -5");
+  // 相同时间
+  assert.equal(
+    ToolsCore.timestampTool("1700000000000\n1700000000000", { mode: "duration", timeZone: "UTC" }).output.split("\n")[2],
+    "差值  0 毫秒"
+  );
+  // 输入单位与毫秒显示选项对数字行/展示生效
+  const unitMs = ToolsCore.timestampTool("1000\n2000", { mode: "duration", timeZone: "UTC", timestampUnit: "milliseconds" });
+  assert.equal(unitMs.output.split("\n")[2], "差值  1 秒");
+  const withMillis = ToolsCore.timestampTool("1700000000123\n1700000001123", {
+    mode: "duration",
+    timeZone: "UTC",
+    showMillis: true
+  });
+  assert.equal(withMillis.output.split("\n")[0], "时间 A  2023-11-14 22:13:20.123");
+});
+
+test("时间差：错误场景（行数不为 2、非法时间、空输入）", () => {
+  const empty = ToolsCore.timestampTool("  ", { mode: "duration", timeZone: "UTC" });
+  assert.equal(empty.ok, true);
+  assert.equal(empty.output, "");
+  const three = ToolsCore.timestampTool("1700000000\n1700000001\n1700000002", { mode: "duration", timeZone: "UTC" });
+  assert.equal(three.ok, false);
+  assert.equal(three.error, "NEED_TWO_LINES");
+  assert.equal(three.count, 3);
+  const bad = ToolsCore.timestampTool("1700000000\nnot-a-time", { mode: "duration", timeZone: "UTC" });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.error, "INVALID_TIME");
+  assert.equal(bad.line, 2);
+  assert.equal(bad.value, "not-a-time");
+});
+
+test("日期加减：日期/时间戳 + 偏移，多单位复合与批量", () => {
+  const res = ToolsCore.timestampTool("2023-11-15 06:13:20 +7d", {
+    mode: "date-offset",
+    timeZone: "Asia/Shanghai"
+  });
+  assert.equal(res.ok, true);
+  assert.equal(
+    res.output,
+    "结果  2023-11-22 06:13:20\n时间戳（秒）  1700604800\n时间戳（毫秒）  1700604800000"
+  );
+  const ts = ToolsCore.timestampTool("1700000000000 -30m", { mode: "date-offset", timeZone: "Asia/Shanghai" });
+  assert.equal(ts.output.split("\n")[0], "结果  2023-11-15 05:43:20");
+  assert.equal(ts.output.split("\n")[1], "时间戳（秒）  1699998200");
+  assert.equal(ts.output.split("\n")[2], "时间戳（毫秒）  1699998200000");
+  // 复合偏移 +1d2h30m（无分隔符写法）
+  const compound = ToolsCore.timestampTool("2023-11-15 06:13:20 +1d2h30m", {
+    mode: "date-offset",
+    timeZone: "Asia/Shanghai"
+  });
+  assert.equal(compound.output.split("\n")[0], "结果  2023-11-16 08:43:20");
+  assert.equal(compound.output.split("\n")[2], "时间戳（毫秒）  1700095400000");
+  // 混合正负单位 +1d-12h
+  const mixedSign = ToolsCore.timestampTool("2023-11-15 06:13:20 +1d-12h", {
+    mode: "date-offset",
+    timeZone: "Asia/Shanghai"
+  });
+  assert.equal(mixedSign.output.split("\n")[0], "结果  2023-11-15 18:13:20");
+  // 毫秒单位 + 毫秒显示
+  const msUnit = ToolsCore.timestampTool("2023-11-15 06:13:20 +500ms", {
+    mode: "date-offset",
+    timeZone: "Asia/Shanghai",
+    showMillis: true
+  });
+  assert.equal(msUnit.output.split("\n")[0], "结果  2023-11-15 06:13:20.500");
+  // 多行批量：每行一个结果块，块间空行
+  const batch = ToolsCore.timestampTool("2023-11-15 06:13:20 +7d\n1700000000000 -30m", {
+    mode: "date-offset",
+    timeZone: "Asia/Shanghai"
+  });
+  assert.equal(batch.output.split("\n\n").length, 2);
+  // 空输入
+  assert.equal(ToolsCore.timestampTool("", { mode: "date-offset", timeZone: "UTC" }).output, "");
+});
+
+test("日期加减：错误场景（缺偏移、非法偏移、非法日期/时间戳）", () => {
+  const noOffset = ToolsCore.timestampTool("2023-11-15 06:13:20", { mode: "date-offset", timeZone: "UTC" });
+  assert.equal(noOffset.ok, false);
+  assert.equal(noOffset.error, "INVALID_OFFSET");
+  assert.equal(noOffset.line, 1);
+  const badOffset = ToolsCore.timestampTool("2023-11-15 +7x", { mode: "date-offset", timeZone: "UTC" });
+  assert.equal(badOffset.ok, false);
+  assert.equal(badOffset.error, "INVALID_OFFSET");
+  const badDate = ToolsCore.timestampTool("2026-02-31 +1d", { mode: "date-offset", timeZone: "Asia/Shanghai" });
+  assert.equal(badDate.ok, false);
+  assert.equal(badDate.error, "INVALID_DATE");
+  assert.equal(badDate.line, 1);
+  const badTs = ToolsCore.timestampTool("999999999999999999 +1d", { mode: "date-offset", timeZone: "UTC" });
+  assert.equal(badTs.ok, false);
+  assert.equal(badTs.error, "INVALID_TIMESTAMP");
+  // 第二行出错时应报第 2 行
+  const second = ToolsCore.timestampTool("2023-11-15 +1d\n2023-11-15", { mode: "date-offset", timeZone: "UTC" });
+  assert.equal(second.error, "INVALID_OFFSET");
+  assert.equal(second.line, 2);
+});
+
 /* ---------------- JSON 工具 ---------------- */
 
 test("JSON 格式化：缩进 + 递归排序键", () => {

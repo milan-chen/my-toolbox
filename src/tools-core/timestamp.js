@@ -172,9 +172,109 @@
     return { ok: true, millis: epoch };
   }
 
+  // 一行输入既可能是时间戳（纯数字）也可能是日期：纯数字走时间戳解析（遵守输入单位选项），
+  // 其余走日期解析（按所选时区解释）。kind 用于出错时区分错误码（INVALID_TIMESTAMP / INVALID_DATE）。
+  function parseTimeLine(line, opts) {
+    var trimmed = line.trim();
+    if (/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) {
+      var ts = parseTimestampValue(trimmed, opts.timestampUnit || "auto");
+      return ts.ok ? { ok: true, millis: ts.millis } : { ok: false, kind: "timestamp" };
+    }
+    var dt = parseDateLine(line, opts.timeZone);
+    return dt.ok ? { ok: true, millis: dt.millis } : { ok: false, kind: "date" };
+  }
+
+  function nonEmptyLines(text) {
+    return normalizeNewlines(text)
+      .replace(/\n$/, "")
+      .split("\n")
+      .filter(function (line) {
+        return line.trim() !== "";
+      });
+  }
+
+  // 差值拆成「天 时 分 秒 毫秒」：为 0 的单位不输出（全是 0 时输出 0 毫秒），负值整体带负号
+  function formatDuration(ms) {
+    var sign = ms < 0 ? "-" : "";
+    var rest = Math.abs(ms);
+    var units = [
+      [86400000, "天"],
+      [3600000, "小时"],
+      [60000, "分"],
+      [1000, "秒"],
+      [1, "毫秒"]
+    ];
+    var parts = [];
+    for (var i = 0; i < units.length; i += 1) {
+      var value = Math.floor(rest / units[i][0]);
+      rest -= value * units[i][0];
+      if (value > 0) {
+        parts.push(value + " " + units[i][1]);
+      }
+    }
+    if (parts.length === 0) {
+      return "0 毫秒";
+    }
+    return sign + parts.join(" ");
+  }
+
+  // 总秒数：能整除秒时输出整数（-5），否则保留最多 3 位小数（0.123），去掉尾随 0
+  function formatSecondsValue(ms) {
+    if (ms % 1000 === 0) {
+      return String(ms / 1000);
+    }
+    return String(Number((ms / 1000).toFixed(3)));
+  }
+
+  var OFFSET_UNITS = { w: 604800000, d: 86400000, h: 3600000, m: 60000, s: 1000, ms: 1 };
+
+  // 偏移语法规约：至少一个「[+-]数字+单位」，单位 w/d/h/m/s/ms（大小写不敏感，ms 必须排在 m 前面才能优先匹配），
+  // 允许复合写法如 +1d2h30m、+1d-12h。返回毫秒数；非法返回 null。
+  function parseOffsetSpec(spec) {
+    var rest = spec;
+    var total = 0;
+    var count = 0;
+    while (rest.length > 0) {
+      var match = /^([+-]?)(\d+)(ms|w|d|h|m|s)/i.exec(rest);
+      if (!match) {
+        return null;
+      }
+      var sign = match[1] === "-" ? -1 : 1;
+      total += sign * Number(match[2]) * OFFSET_UNITS[match[3].toLowerCase()];
+      count += 1;
+      rest = rest.slice(match[0].length);
+    }
+    return count > 0 ? total : null;
+  }
+
+  // 一行「时间 + 偏移」：偏移必须放在行尾并以空白与时间分隔。
+  // 日期本身含空格（2023-11-15 06:13:20），所以用非贪婪前缀 + 行尾锚定，从末尾反推偏移部分。
+  function parseOffsetLine(line, opts) {
+    var trimmed = line.trim();
+    var match = /^(.*?)\s+([+-]?(?:\d+(?:ms|w|d|h|m|s))(?:[+-]?\d+(?:ms|w|d|h|m|s))*)$/i.exec(trimmed);
+    if (!match) {
+      // 区分「偏移写法错」和「连时间都没有」：能解析出时间就报偏移错，否则也归为偏移缺失（提示示例更明确）
+      return { ok: false, error: "INVALID_OFFSET" };
+    }
+    var offsetMs = parseOffsetSpec(match[2]);
+    if (offsetMs === null) {
+      return { ok: false, error: "INVALID_OFFSET" };
+    }
+    var base = parseTimeLine(match[1], opts);
+    if (!base.ok) {
+      return { ok: false, error: base.kind === "timestamp" ? "INVALID_TIMESTAMP" : "INVALID_DATE" };
+    }
+    // Date 可表示范围约 ±8.64e15 毫秒，超出后 formatDateInTimeZone 会得到 NaN
+    var target = base.millis + offsetMs;
+    if (!Number.isFinite(target) || Math.abs(target) > 8.64e15) {
+      return { ok: false, error: "OUT_OF_RANGE" };
+    }
+    return { ok: true, millis: target };
+  }
+
   /**
    * 时间戳转换统一入口。
-   * mode: ts-to-date | date-to-ts | now（获取当前时间戳）
+   * mode: ts-to-date | date-to-ts | duration（时间差）| date-offset（日期加减）| now（获取当前时间戳）
    * options.now 可注入当前毫秒时间便于单测（默认 Date.now()）
    */
   function timestampTool(text, options) {
@@ -248,6 +348,60 @@
         timestamps.push(String(outputSeconds ? Math.floor(parsedDate.millis / 1000) : parsedDate.millis));
       }
       return { ok: true, output: timestamps.join("\n") };
+    }
+
+    if (mode === "duration") {
+      if (!rawInput.trim()) {
+        return { ok: true, output: "" };
+      }
+      var durationLines = nonEmptyLines(rawInput);
+      // 必须恰好两行：多行差值没有唯一语义，少一行也无法做差，直接报错而不是猜
+      if (durationLines.length !== 2) {
+        return { ok: false, error: "NEED_TWO_LINES", count: durationLines.length, output: "" };
+      }
+      var parsedTimes = [];
+      for (var d = 0; d < 2; d += 1) {
+        var parsedTime = parseTimeLine(durationLines[d], opts);
+        if (!parsedTime.ok) {
+          return { ok: false, error: "INVALID_TIME", line: d + 1, value: durationLines[d], output: "" };
+        }
+        parsedTimes.push(parsedTime.millis);
+      }
+      var diffMs = parsedTimes[1] - parsedTimes[0];
+      var showMs = opts.showMillis === true;
+      return {
+        ok: true,
+        output: [
+          "时间 A  " + formatDateInTimeZone(parsedTimes[0], opts.timeZone, showMs),
+          "时间 B  " + formatDateInTimeZone(parsedTimes[1], opts.timeZone, showMs),
+          "差值  " + formatDuration(diffMs),
+          "差值（毫秒）  " + diffMs,
+          "差值（秒）  " + formatSecondsValue(diffMs)
+        ].join("\n")
+      };
+    }
+
+    if (mode === "date-offset") {
+      if (!rawInput.trim()) {
+        return { ok: true, output: "" };
+      }
+      var offsetLines = nonEmptyLines(rawInput);
+      var blocks = [];
+      for (var k = 0; k < offsetLines.length; k += 1) {
+        var offsetResult = parseOffsetLine(offsetLines[k], opts);
+        if (!offsetResult.ok) {
+          return { ok: false, error: offsetResult.error, line: k + 1, value: offsetLines[k], output: "" };
+        }
+        blocks.push(
+          [
+            "结果  " + formatDateInTimeZone(offsetResult.millis, opts.timeZone, opts.showMillis === true),
+            "时间戳（秒）  " + Math.floor(offsetResult.millis / 1000),
+            "时间戳（毫秒）  " + offsetResult.millis
+          ].join("\n")
+        );
+      }
+      // 多行批量时块间空行分隔，单行时无空行，便于直接复制
+      return { ok: true, output: blocks.join("\n\n") };
     }
 
     return { ok: false, error: "UNKNOWN_MODE", output: "" };
