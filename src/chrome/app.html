@@ -55,12 +55,13 @@
           <div class="pane-head">
             <span class="pane-title" id="outputTitle">结果</span>
             <span id="outputStat" class="stat"></span>
-            <span id="hint" class="hint" role="status"></span>
             <span class="spacer"></span>
             <button id="useOutput" class="btn btn-sm" type="button" title="把结果填进左侧输入，继续在当前工具里处理">作为输入</button>
             <button id="copy" class="btn btn-primary btn-sm" type="button">复制</button>
             <button id="save" class="btn btn-sm" type="button">保存</button>
           </div>
+          <!-- 错误提示单独占一行：长文案可换行，不挤占标题栏的统计与按钮 -->
+          <div id="hint" class="hint-bar" role="status" hidden></div>
           <textarea id="output" placeholder="" spellcheck="false" autocomplete="off"></textarea>
           <div id="diffView" class="diff-view" hidden></div>
         </div>

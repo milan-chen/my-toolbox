@@ -549,12 +549,17 @@ main {
   background: var(--warn-soft);
 }
 
-.hint {
-  font-size: 12px;
+/* 错误提示条：放在结果标题栏下方独立成行，长文案可换行，不挤占「复制 / 保存」按钮 */
+.hint-bar {
+  flex: none;
+  padding: 6px 12px;
+  background: var(--warn-soft);
+  box-shadow: inset 3px 0 0 var(--warn);
   color: var(--warn);
-  min-height: 16px;
-  margin-left: 4px;
-  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .action-label {
@@ -894,7 +899,7 @@ main {
   margin-left: auto;
 }
 
-/* ---------- 底部状态栏（替代原侧栏底部卡片） ---------- */
+/* ---------- 底部状态栏：本机处理提示 + 输入统计 + 快捷键提示 ---------- */
 .statusbar {
   flex: none;
   display: flex;

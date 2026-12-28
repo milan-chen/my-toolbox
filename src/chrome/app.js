@@ -116,7 +116,10 @@
   }
 
   function setHint(message) {
-    el.hint.textContent = message || "";
+    const text = message || "";
+    el.hint.textContent = text;
+    // 提示条独立成行，没有内容时整行收起，避免留白
+    el.hint.hidden = !text;
   }
 
   function formatStats(text) {
